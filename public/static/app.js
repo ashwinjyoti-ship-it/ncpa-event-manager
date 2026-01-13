@@ -1,0 +1,1450 @@
+// NCPA Event Management System - Frontend Application
+
+// ==================== STATE MANAGEMENT ====================
+const state = {
+  currentUser: null,
+  events: [],
+  soundCrew: [],
+  technicalOfficers: [],
+  verticals: [],
+  venues: [],
+  currentView: 'login',
+  currentEvent: null,
+  eventFormData: {},
+  eventFormStep: 1
+};
+
+// ==================== API CALLS ====================
+const api = {
+  async login(email, password) {
+    const response = await axios.post('/api/auth/login', { email, password });
+    return response.data;
+  },
+  
+  async logout() {
+    const response = await axios.post('/api/auth/logout');
+    return response.data;
+  },
+  
+  async getMe() {
+    const response = await axios.get('/api/auth/me');
+    return response.data;
+  },
+  
+  async getEvents(filters = {}) {
+    const params = new URLSearchParams(filters);
+    const response = await axios.get(`/api/events?${params}`);
+    return response.data;
+  },
+  
+  async getEvent(id) {
+    const response = await axios.get(`/api/events/${id}`);
+    return response.data;
+  },
+  
+  async createEvent(data) {
+    const response = await axios.post('/api/events', data);
+    return response.data;
+  },
+  
+  async updateEvent(id, data) {
+    const response = await axios.put(`/api/events/${id}`, data);
+    return response.data;
+  },
+  
+  async deleteEvent(id) {
+    const response = await axios.delete(`/api/events/${id}`);
+    return response.data;
+  },
+  
+  async getSoundCrew() {
+    const response = await axios.get('/api/crew/sound');
+    return response.data;
+  },
+  
+  async getTechnicalOfficers() {
+    const response = await axios.get('/api/crew/technical');
+    return response.data;
+  },
+  
+  async assignSoundCrew(eventId, crewIds) {
+    const response = await axios.post(`/api/events/${eventId}/assign-sound-crew`, { crew_ids: crewIds });
+    return response.data;
+  },
+  
+  async assignTechnicalOfficer(eventId, officerId) {
+    const response = await axios.post(`/api/events/${eventId}/assign-technical-officer`, { officer_id: officerId });
+    return response.data;
+  },
+  
+  async getVerticals() {
+    const response = await axios.get('/api/master/verticals');
+    return response.data;
+  },
+  
+  async getVenues() {
+    const response = await axios.get('/api/master/venues');
+    return response.data;
+  }
+};
+
+// ==================== UTILITY FUNCTIONS ====================
+function formatDate(dateString) {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function formatTime(timeString) {
+  if (!timeString) return '';
+  return timeString;
+}
+
+function canEditEvent(event) {
+  if (!state.currentUser) return false;
+  if (state.currentUser.role === 'admin') return true;
+  if (state.currentUser.role === 'vertical' && state.currentUser.vertical_name === event.vertical) return true;
+  return false;
+}
+
+function canAssignCrew() {
+  if (!state.currentUser) return false;
+  return ['sound_head', 'technical_head', 'admin'].includes(state.currentUser.role);
+}
+
+// ==================== VIEW RENDERING ====================
+
+function renderApp() {
+  const appDiv = document.getElementById('app');
+  
+  if (!state.currentUser) {
+    appDiv.innerHTML = renderLoginView();
+    attachLoginHandlers();
+  } else {
+    switch (state.currentView) {
+      case 'dashboard':
+        appDiv.innerHTML = renderDashboard();
+        attachDashboardHandlers();
+        break;
+      case 'event-create':
+        appDiv.innerHTML = renderEventForm(false);
+        attachEventFormHandlers();
+        break;
+      case 'event-edit':
+        appDiv.innerHTML = renderEventForm(true);
+        attachEventFormHandlers();
+        break;
+      case 'event-detail':
+        appDiv.innerHTML = renderEventDetail();
+        attachEventDetailHandlers();
+        break;
+      case 'calendar':
+        appDiv.innerHTML = renderCalendar();
+        attachCalendarHandlers();
+        break;
+      case 'crew-management':
+        appDiv.innerHTML = renderCrewManagement();
+        attachCrewManagementHandlers();
+        break;
+      default:
+        appDiv.innerHTML = renderDashboard();
+        attachDashboardHandlers();
+    }
+  }
+}
+
+function renderLoginView() {
+  return `
+    <div class="min-h-screen flex items-center justify-center ncpa-bg-blue">
+      <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold ncpa-blue mb-2">NCPA</h1>
+          <p class="text-gray-600">Event Management System</p>
+        </div>
+        
+        <form id="login-form" class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+            <input type="email" id="login-email" required
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="your-email@ncpa.com">
+          </div>
+          
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <input type="password" id="login-password" required
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="••••••••">
+          </div>
+          
+          <div id="login-error" class="hidden text-red-600 text-sm"></div>
+          
+          <button type="submit" 
+            class="w-full ncpa-bg-blue text-white py-3 rounded-lg font-semibold hover:bg-blue-900 transition">
+            Login
+          </button>
+        </form>
+        
+        <div class="mt-6 text-sm text-gray-600">
+          <p class="font-semibold mb-2">Demo Accounts:</p>
+          <p>Vertical: <code class="bg-gray-100 px-2 py-1 rounded">vertical-indianmusic@ncpa.com</code></p>
+          <p>Sound Head: <code class="bg-gray-100 px-2 py-1 rounded">soundhead@ncpa.com</code></p>
+          <p>Password: <code class="bg-gray-100 px-2 py-1 rounded">password123</code></p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderHeader() {
+  const user = state.currentUser;
+  return `
+    <header class="ncpa-bg-blue text-white shadow-lg">
+      <div class="container mx-auto px-4 py-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-4">
+            <h1 class="text-2xl font-bold">NCPA Event Manager</h1>
+            <span class="text-sm opacity-75">${user.vertical_name || user.role.replace('_', ' ').toUpperCase()}</span>
+          </div>
+          
+          <nav class="flex items-center space-x-6">
+            <button onclick="navigateTo('dashboard')" class="hover:text-yellow-300 transition">
+              <i class="fas fa-home mr-1"></i> Dashboard
+            </button>
+            <button onclick="navigateTo('calendar')" class="hover:text-yellow-300 transition">
+              <i class="fas fa-calendar mr-1"></i> Calendar
+            </button>
+            ${user.role === 'vertical' || user.role === 'admin' ? `
+              <button onclick="navigateTo('event-create')" class="hover:text-yellow-300 transition">
+                <i class="fas fa-plus mr-1"></i> New Event
+              </button>
+            ` : ''}
+            ${canAssignCrew() ? `
+              <button onclick="navigateTo('crew-management')" class="hover:text-yellow-300 transition">
+                <i class="fas fa-users mr-1"></i> Crew
+              </button>
+            ` : ''}
+            <button onclick="handleLogout()" class="hover:text-yellow-300 transition">
+              <i class="fas fa-sign-out-alt mr-1"></i> Logout
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+  `;
+}
+
+function renderDashboard() {
+  const user = state.currentUser;
+  const isDraft = (event) => event.status === 'draft';
+  const isPublished = (event) => event.status === 'published';
+  
+  const draftEvents = state.events.filter(isDraft);
+  const publishedEvents = state.events.filter(isPublished);
+  
+  return `
+    ${renderHeader()}
+    
+    <main class="container mx-auto px-4 py-8">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold ncpa-blue mb-4">
+          ${user.role === 'vertical' ? `${user.vertical_name} Dashboard` : 'Technical Dashboard'}
+        </h2>
+        
+        <!-- Filters -->
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+          <h3 class="font-semibold mb-4">Filters</h3>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <input type="date" id="filter-date-from" placeholder="From Date" 
+              class="px-4 py-2 border rounded-lg">
+            <input type="date" id="filter-date-to" placeholder="To Date"
+              class="px-4 py-2 border rounded-lg">
+            <select id="filter-venue" class="px-4 py-2 border rounded-lg">
+              <option value="">All Venues</option>
+              ${state.venues.map(v => `<option value="${v}">${v}</option>`).join('')}
+            </select>
+            <button onclick="applyFilters()" class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      ${user.role === 'vertical' && draftEvents.length > 0 ? `
+        <div class="mb-8">
+          <h3 class="text-xl font-semibold mb-4"><i class="fas fa-file-alt mr-2"></i>Draft Events</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${draftEvents.map(event => renderEventCard(event)).join('')}
+          </div>
+        </div>
+      ` : ''}
+      
+      <div>
+        <h3 class="text-xl font-semibold mb-4"><i class="fas fa-calendar-check mr-2"></i>Published Events</h3>
+        ${publishedEvents.length === 0 ? `
+          <div class="bg-white p-12 rounded-lg shadow text-center text-gray-500">
+            <i class="fas fa-calendar-times text-6xl mb-4 opacity-50"></i>
+            <p class="text-lg">No published events found</p>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${publishedEvents.map(event => renderEventCard(event)).join('')}
+          </div>
+        `}
+      </div>
+    </main>
+  `;
+}
+
+function renderEventCard(event) {
+  const statusBadge = event.status === 'draft' 
+    ? '<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs">Draft</span>'
+    : '<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Published</span>';
+  
+  return `
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition cursor-pointer"
+         onclick="viewEvent(${event.id})">
+      <div class="ncpa-bg-blue text-white p-4">
+        <div class="flex justify-between items-start mb-2">
+          <span class="text-xs opacity-75">${event.record_id}</span>
+          ${statusBadge}
+        </div>
+        <h4 class="font-semibold text-lg">${event.event_title}</h4>
+      </div>
+      
+      <div class="p-4">
+        <div class="space-y-2 text-sm">
+          <p><i class="fas fa-calendar text-blue-600 w-5"></i> ${formatDate(event.event_date)} (${event.week_day})</p>
+          <p><i class="fas fa-map-marker-alt text-red-600 w-5"></i> ${event.venue_name}</p>
+          <p><i class="fas fa-clock text-green-600 w-5"></i> ${formatTime(event.start_time)} - ${formatTime(event.end_time)}</p>
+          <p><i class="fas fa-tag text-purple-600 w-5"></i> ${event.vertical}</p>
+        </div>
+        
+        ${event.event_description ? `
+          <p class="text-sm text-gray-600 mt-3 line-clamp-2">${event.event_description}</p>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderEventForm(isEdit) {
+  const formData = state.eventFormData;
+  const step = state.eventFormStep;
+  
+  return `
+    ${renderHeader()}
+    
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+      <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold ncpa-blue mb-6">
+          ${isEdit ? 'Edit Event' : 'Create New Event'}
+        </h2>
+        
+        <!-- Progress Indicator -->
+        <div class="mb-8">
+          <div class="flex items-center justify-between">
+            ${[1, 2, 3, 4].map(s => `
+              <div class="flex items-center ${s < 4 ? 'flex-1' : ''}">
+                <div class="flex items-center">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold
+                              ${s <= step ? 'ncpa-bg-blue text-white' : 'bg-gray-300 text-gray-600'}">
+                    ${s}
+                  </div>
+                  <span class="ml-2 text-sm ${s <= step ? 'font-semibold' : 'text-gray-500'}">
+                    ${['Basics', 'Technical', 'Schedule', 'Review'][s-1]}
+                  </span>
+                </div>
+                ${s < 4 ? '<div class="flex-1 h-1 mx-4 ' + (s < step ? 'ncpa-bg-blue' : 'bg-gray-300') + '"></div>' : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        
+        <form id="event-form">
+          ${step === 1 ? renderEventFormStep1(formData) : ''}
+          ${step === 2 ? renderEventFormStep2(formData) : ''}
+          ${step === 3 ? renderEventFormStep3(formData) : ''}
+          ${step === 4 ? renderEventFormStep4(formData) : ''}
+          
+          <!-- Form Navigation -->
+          <div class="flex justify-between mt-8 pt-6 border-t">
+            <div>
+              ${step > 1 ? `
+                <button type="button" onclick="prevStep()" 
+                  class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                  <i class="fas fa-arrow-left mr-2"></i> Previous
+                </button>
+              ` : `
+                <button type="button" onclick="navigateTo('dashboard')" 
+                  class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                  <i class="fas fa-times mr-2"></i> Cancel
+                </button>
+              `}
+            </div>
+            
+            <div class="space-x-4">
+              ${step < 4 ? `
+                <button type="button" onclick="nextStep()" 
+                  class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
+                  Next <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+              ` : `
+                <button type="button" onclick="saveEvent('draft')" 
+                  class="border border-gray-400 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-50">
+                  <i class="fas fa-save mr-2"></i> Save Draft
+                </button>
+                <button type="button" onclick="saveEvent('published')" 
+                  class="ncpa-bg-gold text-white px-6 py-2 rounded-lg hover:bg-yellow-600">
+                  <i class="fas fa-paper-plane mr-2"></i> Publish
+                </button>
+              `}
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  `;
+}
+
+function renderEventFormStep1(formData) {
+  return `
+    <div class="space-y-6">
+      <h3 class="text-lg font-semibold border-b pb-2">Basic Event Information</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Event Title <span class="text-red-500">*</span></label>
+          <input type="text" name="event_title" value="${formData.event_title || ''}" required
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Event Date <span class="text-red-500">*</span></label>
+          <input type="date" name="event_date" value="${formData.event_date || ''}" required
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <div>
+        <label class="block text-sm font-medium mb-2">Event Description</label>
+        <textarea name="event_description" rows="3"
+          class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.event_description || ''}</textarea>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Multi-Day Event Settings</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Show End Date</label>
+          <input type="date" name="show_end_date" value="${formData.show_end_date || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+          <p class="text-xs text-gray-500 mt-1">Leave blank for single-day events</p>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Rehearsal Dates</label>
+          <input type="text" name="rehearsal_dates" value="${formData.rehearsal_dates || ''}"
+            placeholder="YYYY-MM-DD, YYYY-MM-DD"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Show Dates</label>
+          <input type="text" name="show_dates" value="${formData.show_dates || ''}"
+            placeholder="YYYY-MM-DD, YYYY-MM-DD"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Venue & Timing</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Venue <span class="text-red-500">*</span></label>
+          <select name="venue_name" required
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select Venue</option>
+            ${state.venues.map(v => `
+              <option value="${v}" ${formData.venue_name === v ? 'selected' : ''}>${v}</option>
+            `).join('')}
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Event Duration (minutes)</label>
+          <input type="number" name="event_duration_minutes" value="${formData.event_duration_minutes || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Start Time</label>
+          <input type="time" name="start_time" value="${formData.start_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">End Time</label>
+          <input type="time" name="end_time" value="${formData.end_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Event Categorization</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Vertical <span class="text-red-500">*</span></label>
+          <select name="vertical" required
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            ${state.currentUser.role === 'vertical' ? 'disabled' : ''}>
+            ${state.verticals.map(v => `
+              <option value="${v}" ${(formData.vertical || state.currentUser.vertical_name) === v ? 'selected' : ''}>${v}</option>
+            `).join('')}
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Event Type</label>
+          <input type="text" name="event_type" value="${formData.event_type || ''}"
+            placeholder="e.g., Concert, Workshop, Festival"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Collaboration Details</label>
+          <input type="text" name="collaboration_details" value="${formData.collaboration_details || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Vertical/Event Contact</label>
+          <input type="text" name="vertical_event_contact" value="${formData.vertical_event_contact || ''}"
+            placeholder="Name - email@ncpa.com"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEventFormStep2(formData) {
+  return `
+    <div class="space-y-6">
+      <h3 class="text-lg font-semibold border-b pb-2">Sound Requirements</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-3">
+          <label class="block text-sm font-medium mb-2">Sound Requirements</label>
+          <textarea name="sound_requirements" rows="3"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.sound_requirements || ''}</textarea>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Sound Call Time</label>
+          <input type="time" name="sound_call_time" value="${formData.sound_call_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Sound Check Time</label>
+          <input type="time" name="sound_check_time" value="${formData.sound_check_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Lighting Requirements</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Light Requirement</label>
+          <select name="light_requirement"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="NCPA Basic" ${formData.light_requirement === 'NCPA Basic' ? 'selected' : ''}>NCPA Basic</option>
+            <option value="Additional Required" ${formData.light_requirement === 'Additional Required' ? 'selected' : ''}>Additional Required</option>
+            <option value="Custom" ${formData.light_requirement === 'Custom' ? 'selected' : ''}>Custom</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Light Call Time</label>
+          <input type="time" name="light_call_time" value="${formData.light_call_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="md:col-span-3">
+          <label class="block text-sm font-medium mb-2">Light Setup Instructions</label>
+          <textarea name="light_setup_instructions" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.light_setup_instructions || ''}</textarea>
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Stage Requirements</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Stage Configuration</label>
+          <textarea name="stage_configuration" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.stage_configuration || ''}</textarea>
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Stage Props/Furniture</label>
+          <textarea name="stage_props_furniture" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.stage_props_furniture || ''}</textarea>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Stage Call Time</label>
+          <input type="time" name="stage_call_time" value="${formData.stage_call_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Stage Special Instructions</label>
+          <textarea name="stage_special_instructions" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.stage_special_instructions || ''}</textarea>
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Attachments</h3>
+      <p class="text-sm text-gray-600 mb-4">Upload up to 5 files (PDF, Word, Excel) or add URLs</p>
+      <div class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+        <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+        <p class="text-gray-600">File upload feature coming soon</p>
+      </div>
+    </div>
+  `;
+}
+
+function renderEventFormStep3(formData) {
+  return `
+    <div class="space-y-6">
+      <h3 class="text-lg font-semibold border-b pb-2">Schedule & Logistics</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Setup Start Time</label>
+          <input type="time" name="setup_start_time" value="${formData.setup_start_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">AC Start Time</label>
+          <input type="time" name="ac_start_time" value="${formData.ac_start_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">AC End Time</label>
+          <input type="time" name="ac_end_time" value="${formData.ac_end_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Dismantling Duration (hours)</label>
+          <input type="number" step="0.5" name="dismantling_duration_hours" value="${formData.dismantling_duration_hours || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Facilities</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Green Rooms Required</label>
+          <select name="green_rooms_required"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="Yes" ${formData.green_rooms_required === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${formData.green_rooms_required === 'No' ? 'selected' : ''}>No</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Green Rooms Ready Time</label>
+          <input type="time" name="green_rooms_ready_time" value="${formData.green_rooms_ready_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Green Room Amenities</label>
+          <textarea name="green_room_amenities" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.green_room_amenities || ''}</textarea>
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Foyer Requirements</label>
+          <textarea name="foyer_requirements" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.foyer_requirements || ''}</textarea>
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Staffing</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Ushers Required</label>
+          <select name="ushers_required"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="Yes" ${formData.ushers_required === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${formData.ushers_required === 'No' ? 'selected' : ''}>No</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Ushers Count</label>
+          <input type="number" name="ushers_count" value="${formData.ushers_count || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Ushers Call Time</label>
+          <input type="time" name="ushers_call_time" value="${formData.ushers_call_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Photographer</label>
+          <input type="text" name="photographer" value="${formData.photographer || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Photographer Coverage</label>
+          <input type="text" name="photographer_coverage" value="${formData.photographer_coverage || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Loaders Required</label>
+          <input type="number" name="loaders_required" value="${formData.loaders_required || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Loaders Call Time</label>
+          <input type="time" name="loaders_call_time" value="${formData.loaders_call_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Recording</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Audio Recording</label>
+          <input type="text" name="audio_recording" value="${formData.audio_recording || ''}"
+            placeholder="e.g., Yes - NCPA"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Video Recording</label>
+          <input type="text" name="video_recording" value="${formData.video_recording || ''}"
+            placeholder="e.g., Yes - NCPA"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">No. of Camera Setup</label>
+          <input type="number" name="no_of_camera_setup" value="${formData.no_of_camera_setup || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEventFormStep4(formData) {
+  return `
+    <div class="space-y-6">
+      <h3 class="text-lg font-semibold border-b pb-2">Catering</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Catering Required</label>
+          <select name="catering_required"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="Yes" ${formData.catering_required === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${formData.catering_required === 'No' ? 'selected' : ''}>No</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Catering Provider</label>
+          <input type="text" name="catering_provider" value="${formData.catering_provider || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Catering Before Show</label>
+          <input type="text" name="catering_before_show" value="${formData.catering_before_show || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Catering Interval</label>
+          <input type="text" name="catering_interval" value="${formData.catering_interval || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Catering Backstage</label>
+          <input type="text" name="catering_backstage" value="${formData.catering_backstage || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Interval</label>
+          <select name="interval"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="Yes" ${formData.interval === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${formData.interval === 'No' ? 'selected' : ''}>No</option>
+          </select>
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Logistics</h3>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Parking Requirements</label>
+          <textarea name="parking_requirements" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.parking_requirements || ''}</textarea>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Transportation Notes</label>
+          <textarea name="transportation_notes" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.transportation_notes || ''}</textarea>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Security Notes</label>
+          <textarea name="security_notes" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.security_notes || ''}</textarea>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Housekeeping Instructions</label>
+          <textarea name="housekeeping_instructions" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.housekeeping_instructions || ''}</textarea>
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Special Equipment</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Piano Required</label>
+          <input type="text" name="piano_required" value="${formData.piano_required || ''}"
+            placeholder="e.g., Yamaha Grand"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Piano Tuning Time</label>
+          <input type="time" name="piano_tuning_time" value="${formData.piano_tuning_time || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Special Equipment List</label>
+          <textarea name="special_equipment_list" rows="2"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.special_equipment_list || ''}</textarea>
+        </div>
+        
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-2">Special Instructions</label>
+          <textarea name="special_instructions" rows="3"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.special_instructions || ''}</textarea>
+        </div>
+      </div>
+      
+      <h3 class="text-lg font-semibold border-b pb-2 pt-4 ncpa-blue">Review</h3>
+      <div class="bg-blue-50 p-4 rounded-lg">
+        <p class="text-sm text-gray-700 mb-2">Please review all information before saving.</p>
+        <p class="text-sm"><strong>Event Title:</strong> ${formData.event_title || 'Not set'}</p>
+        <p class="text-sm"><strong>Date:</strong> ${formatDate(formData.event_date) || 'Not set'}</p>
+        <p class="text-sm"><strong>Venue:</strong> ${formData.venue_name || 'Not set'}</p>
+        <p class="text-sm"><strong>Vertical:</strong> ${formData.vertical || state.currentUser.vertical_name || 'Not set'}</p>
+      </div>
+    </div>
+  `;
+}
+
+// Continue in next part...
+// NCPA Event Management - Part 2 (Event Detail, Calendar, Handlers)
+
+function renderEventDetail() {
+  const event = state.currentEvent;
+  if (!event) return '<div>Loading...</div>';
+  
+  const soundCrew = state.currentEvent.sound_crew || [];
+  const techOfficer = state.currentEvent.technical_officer;
+  const canEdit = canEditEvent(event);
+  const canAssign = canAssignCrew();
+  
+  return `
+    ${renderHeader()}
+    
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+      <div class="flex justify-between items-start mb-6">
+        <button onclick="navigateTo('dashboard')" class="text-blue-600 hover:text-blue-800">
+          <i class="fas fa-arrow-left mr-2"></i> Back to Dashboard
+        </button>
+        ${canEdit ? `
+          <button onclick="editEvent(${event.id})" class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
+            <i class="fas fa-edit mr-2"></i> Edit Event
+          </button>
+        ` : ''}
+      </div>
+      
+      <div class="bg-white rounded-lg shadow-lg p-8">
+        <div class="border-b pb-6 mb-6">
+          <div class="flex justify-between items-start mb-4">
+            <div>
+              <h1 class="text-3xl font-bold ncpa-blue mb-2">${event.event_title}</h1>
+              <p class="text-gray-600 text-lg">${event.event_description || ''}</p>
+            </div>
+            <span class="px-4 py-2 rounded-lg font-semibold
+              ${event.status === 'draft' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}">
+              ${event.status.toUpperCase()}
+            </span>
+          </div>
+          <p class="text-sm text-gray-500">Record ID: <span class="font-mono">${event.record_id}</span></p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+          <div>
+            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-calendar mr-2"></i>Event Details</h3>
+            <dl class="space-y-2 text-sm">
+              <div><dt class="inline font-semibold">Date:</dt> <dd class="inline">${formatDate(event.event_date)} (${event.week_day})</dd></div>
+              <div><dt class="inline font-semibold">Time:</dt> <dd class="inline">${formatTime(event.start_time)} - ${formatTime(event.end_time)}</dd></div>
+              <div><dt class="inline font-semibold">Duration:</dt> <dd class="inline">${event.event_duration_minutes || 'N/A'} minutes</dd></div>
+              <div><dt class="inline font-semibold">Venue:</dt> <dd class="inline">${event.venue_name}</dd></div>
+              <div><dt class="inline font-semibold">Vertical:</dt> <dd class="inline">${event.vertical}</dd></div>
+              <div><dt class="inline font-semibold">Event Type:</dt> <dd class="inline">${event.event_type || 'N/A'}</dd></div>
+              <div><dt class="inline font-semibold">Contact:</dt> <dd class="inline">${event.vertical_event_contact || 'N/A'}</dd></div>
+            </dl>
+          </div>
+          
+          <div>
+            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-users mr-2"></i>Crew Assignments</h3>
+            <div class="space-y-4">
+              <div>
+                <p class="font-semibold text-sm mb-2">Sound Crew:</p>
+                ${soundCrew.length > 0 ? `
+                  <ul class="list-disc list-inside text-sm space-y-1">
+                    ${soundCrew.map(c => `<li>${c.name}</li>`).join('')}
+                  </ul>
+                ` : '<p class="text-sm text-gray-500">Not assigned</p>'}
+                ${canAssign && state.currentUser.role === 'sound_head' ? `
+                  <button onclick="showSoundCrewAssignment(${event.id})" 
+                    class="mt-2 text-sm text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-edit mr-1"></i> Assign Crew
+                  </button>
+                ` : ''}
+              </div>
+              
+              <div>
+                <p class="font-semibold text-sm mb-2">Technical Officer:</p>
+                ${techOfficer ? `
+                  <p class="text-sm">${techOfficer.name}</p>
+                ` : '<p class="text-sm text-gray-500">Not assigned</p>'}
+                ${canAssign && state.currentUser.role === 'technical_head' ? `
+                  <button onclick="showTechnicalOfficerAssignment(${event.id})" 
+                    class="mt-2 text-sm text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-edit mr-1"></i> Assign Officer
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        ${event.sound_requirements || event.light_requirement || event.stage_configuration ? `
+          <div class="border-t pt-6 mb-6">
+            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-wrench mr-2"></i>Technical Requirements</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              ${event.sound_requirements ? `
+                <div>
+                  <p class="font-semibold text-sm mb-2">Sound:</p>
+                  <p class="text-sm text-gray-700">${event.sound_requirements}</p>
+                  ${event.sound_call_time ? `<p class="text-xs text-gray-500 mt-1">Call: ${formatTime(event.sound_call_time)}</p>` : ''}
+                </div>
+              ` : ''}
+              ${event.light_requirement ? `
+                <div>
+                  <p class="font-semibold text-sm mb-2">Lighting:</p>
+                  <p class="text-sm text-gray-700">${event.light_requirement}</p>
+                  ${event.light_setup_instructions ? `<p class="text-xs text-gray-500 mt-1">${event.light_setup_instructions}</p>` : ''}
+                </div>
+              ` : ''}
+              ${event.stage_configuration ? `
+                <div>
+                  <p class="font-semibold text-sm mb-2">Stage:</p>
+                  <p class="text-sm text-gray-700">${event.stage_configuration}</p>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+        
+        <div class="flex space-x-4 mt-8 pt-6 border-t">
+          <button onclick="printEventSheet()" class="border border-gray-300 px-6 py-2 rounded-lg hover:bg-gray-50">
+            <i class="fas fa-print mr-2"></i> Print Event Sheet
+          </button>
+          <button onclick="printTechnicalSummary()" class="border border-gray-300 px-6 py-2 rounded-lg hover:bg-gray-50">
+            <i class="fas fa-clipboard-list mr-2"></i> Print Technical Summary
+          </button>
+        </div>
+      </div>
+    </main>
+  `;
+}
+
+function renderCalendar() {
+  return `
+    ${renderHeader()}
+    
+    <main class="container mx-auto px-4 py-8">
+      <div class="bg-white rounded-lg shadow-lg p-8">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold ncpa-blue">Event Calendar</h2>
+          <div class="space-x-4">
+            <button onclick="changeCalendarView('month')" class="px-4 py-2 border rounded-lg">Month</button>
+            <button onclick="changeCalendarView('week')" class="px-4 py-2 border rounded-lg">Week</button>
+            <button onclick="changeCalendarView('day')" class="px-4 py-2 border rounded-lg">Day</button>
+          </div>
+        </div>
+        
+        <div class="text-center py-12 text-gray-500">
+          <i class="fas fa-calendar-alt text-6xl mb-4 opacity-50"></i>
+          <p class="text-lg">Calendar view coming soon</p>
+          <p class="text-sm">Will display events in month/week/day views with drag-and-drop scheduling</p>
+        </div>
+      </div>
+    </main>
+  `;
+}
+
+function renderCrewManagement() {
+  return `
+    ${renderHeader()}
+    
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+      <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold ncpa-blue mb-6">Crew Management</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div>
+            <h3 class="text-lg font-semibold mb-4"><i class="fas fa-volume-up mr-2"></i>Sound Crew</h3>
+            ${state.soundCrew.length > 0 ? `
+              <div class="space-y-2 mb-4">
+                ${state.soundCrew.map(crew => `
+                  <div class="flex justify-between items-center p-3 border rounded-lg">
+                    <div>
+                      <p class="font-semibold">${crew.name}</p>
+                      <p class="text-sm text-gray-600">${crew.email || 'No email'}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<p class="text-gray-500 mb-4">No sound crew members</p>'}
+          </div>
+          
+          <div>
+            <h3 class="text-lg font-semibold mb-4"><i class="fas fa-user-tie mr-2"></i>Technical Officers</h3>
+            ${state.technicalOfficers.length > 0 ? `
+              <div class="space-y-2 mb-4">
+                ${state.technicalOfficers.map(officer => `
+                  <div class="flex justify-between items-center p-3 border rounded-lg">
+                    <div>
+                      <p class="font-semibold">${officer.name}</p>
+                      <p class="text-sm text-gray-600">${officer.email || 'No email'}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<p class="text-gray-500 mb-4">No technical officers</p>'}
+          </div>
+        </div>
+      </div>
+    </main>
+  `;
+}
+
+// ==================== EVENT HANDLERS ====================
+
+function attachLoginHandlers() {
+  const form = document.getElementById('login-form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-password').value;
+    const errorDiv = document.getElementById('login-error');
+    
+    try {
+      const result = await api.login(email, password);
+      state.currentUser = result.user;
+      state.currentView = 'dashboard';
+      await loadInitialData();
+      renderApp();
+    } catch (error) {
+      errorDiv.textContent = 'Invalid credentials. Please try again.';
+      errorDiv.classList.remove('hidden');
+    }
+  });
+}
+
+function attachDashboardHandlers() {
+  // Handlers are attached via onclick in HTML
+}
+
+function attachEventFormHandlers() {
+  const form = document.getElementById('event-form');
+  
+  // Collect form data on any change
+  form.addEventListener('change', (e) => {
+    const formData = new FormData(form);
+    for (let [key, value] of formData.entries()) {
+      state.eventFormData[key] = value;
+    }
+    // Set vertical for vertical users
+    if (state.currentUser.role === 'vertical') {
+      state.eventFormData.vertical = state.currentUser.vertical_name;
+    }
+  });
+}
+
+function attachEventDetailHandlers() {
+  // Handlers attached via onclick in HTML
+}
+
+function attachCalendarHandlers() {
+  // Calendar handlers
+}
+
+function attachCrewManagementHandlers() {
+  // Crew management handlers
+}
+
+// ==================== NAVIGATION FUNCTIONS ====================
+
+function navigateTo(view) {
+  state.currentView = view;
+  if (view === 'event-create') {
+    state.eventFormData = { vertical: state.currentUser.vertical_name };
+    state.eventFormStep = 1;
+  }
+  renderApp();
+}
+
+async function viewEvent(eventId) {
+  try {
+    const result = await api.getEvent(eventId);
+    state.currentEvent = result;
+    state.currentView = 'event-detail';
+    renderApp();
+  } catch (error) {
+    alert('Error loading event: ' + error.message);
+  }
+}
+
+function editEvent(eventId) {
+  state.eventFormData = { ...state.currentEvent.event };
+  state.eventFormStep = 1;
+  state.currentView = 'event-edit';
+  renderApp();
+}
+
+async function handleLogout() {
+  try {
+    await api.logout();
+    state.currentUser = null;
+    state.events = [];
+    state.currentView = 'login';
+    renderApp();
+  } catch (error) {
+    console.error('Logout error:', error);
+  }
+}
+
+// ==================== FORM NAVIGATION ====================
+
+function nextStep() {
+  // Collect current step data
+  const form = document.getElementById('event-form');
+  const formData = new FormData(form);
+  for (let [key, value] of formData.entries()) {
+    state.eventFormData[key] = value;
+  }
+  
+  // Validate step 1 (required fields)
+  if (state.eventFormStep === 1) {
+    if (!state.eventFormData.event_title || !state.eventFormData.event_date || !state.eventFormData.venue_name) {
+      alert('Please fill in all required fields (Event Title, Date, Venue)');
+      return;
+    }
+  }
+  
+  state.eventFormStep++;
+  renderApp();
+  window.scrollTo(0, 0);
+}
+
+function prevStep() {
+  // Collect current step data
+  const form = document.getElementById('event-form');
+  const formData = new FormData(form);
+  for (let [key, value] of formData.entries()) {
+    state.eventFormData[key] = value;
+  }
+  
+  state.eventFormStep--;
+  renderApp();
+  window.scrollTo(0, 0);
+}
+
+async function saveEvent(status) {
+  // Collect all form data
+  const form = document.getElementById('event-form');
+  const formData = new FormData(form);
+  const data = {};
+  for (let [key, value] of formData.entries()) {
+    data[key] = value || null;
+  }
+  
+  // Set status
+  data.status = status;
+  
+  // Set vertical for vertical users
+  if (state.currentUser.role === 'vertical') {
+    data.vertical = state.currentUser.vertical_name;
+  }
+  
+  try {
+    if (state.currentView === 'event-edit' && state.currentEvent) {
+      await api.updateEvent(state.currentEvent.event.id, data);
+      alert(`Event ${status === 'draft' ? 'saved as draft' : 'published'} successfully!`);
+    } else {
+      const result = await api.createEvent(data);
+      alert(`Event ${status === 'draft' ? 'saved as draft' : 'published'} successfully! Record ID: ${result.record_id}`);
+    }
+    
+    state.eventFormData = {};
+    state.eventFormStep = 1;
+    await loadEvents();
+    navigateTo('dashboard');
+  } catch (error) {
+    alert('Error saving event: ' + error.response?.data?.error || error.message);
+  }
+}
+
+// ==================== CREW ASSIGNMENT ====================
+
+async function showSoundCrewAssignment(eventId) {
+  const event = state.currentEvent.event;
+  const assignedIds = state.currentEvent.sound_crew.map(c => c.id);
+  
+  const html = `
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" id="crew-modal">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Assign Sound Crew</h3>
+        <form id="crew-assign-form">
+          <div class="space-y-2 mb-6 max-h-96 overflow-y-auto">
+            ${state.soundCrew.map(crew => `
+              <label class="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                <input type="checkbox" name="crew_ids" value="${crew.id}" 
+                  ${assignedIds.includes(crew.id) ? 'checked' : ''}
+                  class="mr-3">
+                <div>
+                  <p class="font-semibold">${crew.name}</p>
+                  <p class="text-sm text-gray-600">${crew.email || ''}</p>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+          <div class="flex space-x-4">
+            <button type="button" onclick="closeModal()" 
+              class="flex-1 border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50">
+              Cancel
+            </button>
+            <button type="submit" 
+              class="flex-1 ncpa-bg-blue text-white px-4 py-2 rounded-lg hover:bg-blue-900">
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', html);
+  
+  document.getElementById('crew-assign-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const crewIds = formData.getAll('crew_ids').map(id => parseInt(id));
+    
+    try {
+      await api.assignSoundCrew(eventId, crewIds);
+      alert('Sound crew assigned successfully!');
+      closeModal();
+      await viewEvent(eventId);
+    } catch (error) {
+      alert('Error assigning crew: ' + error.message);
+    }
+  });
+}
+
+async function showTechnicalOfficerAssignment(eventId) {
+  const assignedId = state.currentEvent.technical_officer?.id;
+  
+  const html = `
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" id="crew-modal">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Assign Technical Officer</h3>
+        <form id="officer-assign-form">
+          <div class="space-y-2 mb-6">
+            <label class="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+              <input type="radio" name="officer_id" value="" 
+                ${!assignedId ? 'checked' : ''}
+                class="mr-3">
+              <span>None</span>
+            </label>
+            ${state.technicalOfficers.map(officer => `
+              <label class="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                <input type="radio" name="officer_id" value="${officer.id}" 
+                  ${assignedId === officer.id ? 'checked' : ''}
+                  class="mr-3">
+                <div>
+                  <p class="font-semibold">${officer.name}</p>
+                  <p class="text-sm text-gray-600">${officer.email || ''}</p>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+          <div class="flex space-x-4">
+            <button type="button" onclick="closeModal()" 
+              class="flex-1 border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50">
+              Cancel
+            </button>
+            <button type="submit" 
+              class="flex-1 ncpa-bg-blue text-white px-4 py-2 rounded-lg hover:bg-blue-900">
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', html);
+  
+  document.getElementById('officer-assign-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const officerId = formData.get('officer_id') ? parseInt(formData.get('officer_id')) : null;
+    
+    try {
+      await api.assignTechnicalOfficer(eventId, officerId);
+      alert('Technical officer assigned successfully!');
+      closeModal();
+      await viewEvent(eventId);
+    } catch (error) {
+      alert('Error assigning officer: ' + error.message);
+    }
+  });
+}
+
+function closeModal() {
+  const modal = document.getElementById('crew-modal');
+  if (modal) modal.remove();
+}
+
+// ==================== FILTERS ====================
+
+async function applyFilters() {
+  const dateFrom = document.getElementById('filter-date-from').value;
+  const dateTo = document.getElementById('filter-date-to').value;
+  const venue = document.getElementById('filter-venue').value;
+  
+  const filters = {};
+  if (dateFrom) filters.date_from = dateFrom;
+  if (dateTo) filters.date_to = dateTo;
+  if (venue) filters.venue = venue;
+  
+  await loadEvents(filters);
+  renderApp();
+}
+
+// ==================== PRINT FUNCTIONS ====================
+
+function printEventSheet() {
+  window.print();
+}
+
+function printTechnicalSummary() {
+  window.print();
+}
+
+function changeCalendarView(view) {
+  alert(`Calendar ${view} view coming soon`);
+}
+
+// ==================== DATA LOADING ====================
+
+async function loadInitialData() {
+  try {
+    const [verticals, venues, soundCrew, technicalOfficers] = await Promise.all([
+      api.getVerticals(),
+      api.getVenues(),
+      api.getSoundCrew(),
+      api.getTechnicalOfficers()
+    ]);
+    
+    state.verticals = verticals.verticals;
+    state.venues = venues.venues;
+    state.soundCrew = soundCrew.crew;
+    state.technicalOfficers = technicalOfficers.officers;
+    
+    await loadEvents();
+  } catch (error) {
+    console.error('Error loading initial data:', error);
+  }
+}
+
+async function loadEvents(filters = {}) {
+  try {
+    const result = await api.getEvents(filters);
+    state.events = result.events;
+  } catch (error) {
+    console.error('Error loading events:', error);
+  }
+}
+
+// ==================== INITIALIZATION ====================
+
+async function init() {
+  try {
+    const result = await api.getMe();
+    state.currentUser = result.user;
+    state.currentView = 'dashboard';
+    await loadInitialData();
+  } catch (error) {
+    state.currentUser = null;
+    state.currentView = 'login';
+  }
+  
+  renderApp();
+}
+
+// Start the app
+init();
