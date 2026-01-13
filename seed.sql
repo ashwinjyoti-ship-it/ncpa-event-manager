@@ -68,7 +68,7 @@ INSERT OR IGNORE INTO events (
     3, 'NCPA-2026-01-20-001', 'draft', '2026-01-20', 'Tuesday',
     'Piano Recital Series', 'Monthly piano recital featuring young talents.',
     'LT', '18:30:00', '20:00:00', 90,
-    'Western Music', 'Recital', 'James D\'Souza - james@ncpa.com',
+    'Western Music', 'Recital', 'James DSouza - james@ncpa.com',
     'Piano microphones, Monitor setup',
     'NCPA Basic', 'Concert stage with Yamaha grand piano',
     5
