@@ -407,6 +407,63 @@ app.post('/api/events/:id/assign-technical-officer', requireRole('technical_head
   return c.json({ success: true });
 });
 
+// ==================== FILE UPLOAD ROUTES ====================
+
+// Upload file to R2 (or base64 storage in development)
+app.post('/api/upload', requireAuth, async (c) => {
+  try {
+    const formData = await c.req.formData();
+    const file = formData.get('file') as File;
+    
+    if (!file) {
+      return c.json({ error: 'No file provided' }, 400);
+    }
+
+    // Check file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      return c.json({ error: 'File too large. Maximum size is 10MB.' }, 400);
+    }
+
+    // In development (without R2), store as base64
+    const arrayBuffer = await file.arrayBuffer();
+    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+    
+    // Create a data URL
+    const dataUrl = `data:${file.type};base64,${base64}`;
+    
+    // In production with R2:
+    // const key = `attachments/${Date.now()}-${file.name}`;
+    // await c.env.R2.put(key, arrayBuffer);
+    // const url = `https://your-r2-domain/${key}`;
+    
+    return c.json({
+      success: true,
+      url: dataUrl,
+      filename: file.name,
+      size: file.size,
+      type: file.type
+    });
+  } catch (error: any) {
+    console.error('File upload error:', error);
+    return c.json({ error: 'File upload failed: ' + error.message }, 500);
+  }
+});
+
+// Download/view file
+app.get('/api/files/:id', requireAuth, async (c) => {
+  const fileId = c.req.param('id');
+  
+  // In production with R2:
+  // const object = await c.env.R2.get(fileId);
+  // if (!object) return c.notFound();
+  // return new Response(object.body, {
+  //   headers: { 'Content-Type': object.httpMetadata?.contentType || 'application/octet-stream' }
+  // });
+  
+  // For development, files are stored as data URLs in the database
+  return c.json({ message: 'File download endpoint - configured for production R2' });
+});
+
 // ==================== MASTER DATA ROUTES ====================
 
 // Get verticals

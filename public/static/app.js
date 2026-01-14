@@ -85,6 +85,25 @@ const api = {
   async getVenues() {
     const response = await axios.get('/api/master/venues');
     return response.data;
+  },
+  
+  async uploadFile(formData) {
+    const response = await axios.post('/api/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return response.data;
+  },
+  
+  async addSoundCrew(data) {
+    const response = await axios.post('/api/crew/sound', data);
+    return response.data;
+  },
+  
+  async addTechnicalOfficer(data) {
+    const response = await axios.post('/api/crew/technical', data);
+    return response.data;
   }
 };
 
@@ -135,6 +154,110 @@ function autoCalculateDuration() {
     }
   }
 }
+
+// ==================== FILE UPLOAD FUNCTIONS ====================
+
+async function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  // Validate file size (10MB max)
+  if (file.size > 10 * 1024 * 1024) {
+    alert('File size must be less than 10MB');
+    event.target.value = '';
+    return;
+  }
+  
+  // Check if we already have 5 files
+  if (!state.eventFormData.attachments) {
+    state.eventFormData.attachments = [];
+  }
+  
+  if (state.eventFormData.attachments.length >= 5) {
+    alert('Maximum 5 files allowed');
+    event.target.value = '';
+    return;
+  }
+  
+  // Show progress
+  const progressDiv = document.getElementById('upload-progress');
+  const progressBar = document.getElementById('upload-progress-bar');
+  const statusText = document.getElementById('upload-status');
+  
+  progressDiv.classList.remove('hidden');
+  progressBar.style.width = '0%';
+  statusText.textContent = 'Uploading ' + file.name + '...';
+  
+  try {
+    // Create FormData
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    // Upload file
+    const response = await api.uploadFile(formData);
+    
+    // Add to attachments
+    state.eventFormData.attachments.push({
+      url: response.url,
+      filename: response.filename,
+      size: response.size,
+      type: response.type
+    });
+    
+    // Update progress
+    progressBar.style.width = '100%';
+    statusText.textContent = 'Upload complete!';
+    
+    // Hide progress after 2 seconds
+    setTimeout(() => {
+      progressDiv.classList.add('hidden');
+    }, 2000);
+    
+    // Refresh the file list
+    refreshFileList();
+    
+    // Clear the input
+    event.target.value = '';
+    
+  } catch (error) {
+    console.error('File upload error:', error);
+    alert('File upload failed: ' + (error.message || 'Unknown error'));
+    progressDiv.classList.add('hidden');
+    event.target.value = '';
+  }
+}
+
+function removeAttachment(index) {
+  if (!state.eventFormData.attachments) return;
+  
+  if (confirm('Remove this attachment?')) {
+    state.eventFormData.attachments.splice(index, 1);
+    refreshFileList();
+  }
+}
+
+function refreshFileList() {
+  const container = document.getElementById('uploaded-files-list');
+  if (!container) return;
+  
+  const attachments = state.eventFormData.attachments || [];
+  
+  container.innerHTML = attachments.map((file, index) => `
+    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+      <div class="flex items-center gap-3">
+        <i class="fas fa-file text-blue-600"></i>
+        <span class="text-sm">${file.filename || 'File ' + (index + 1)}</span>
+        <span class="text-xs text-gray-500">${file.size ? (file.size / 1024).toFixed(1) + ' KB' : ''}</span>
+      </div>
+      <button type="button" onclick="removeAttachment(${index})" 
+        class="text-red-600 hover:text-red-800">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+// ==================== END FILE UPLOAD FUNCTIONS ====================
 
 
 
@@ -663,10 +786,42 @@ function renderEventFormStep2(formData) {
       </div>
       
       <h3 class="text-lg font-semibold border-b pb-2 pt-4">Attachments</h3>
-      <p class="text-sm text-gray-600 mb-4">Upload up to 5 files (PDF, Word, Excel) or add URLs</p>
-      <div class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-        <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
-        <p class="text-gray-600">File upload feature coming soon</p>
+      <p class="text-sm text-gray-600 mb-4">Upload up to 5 files (PDF, Word, Excel, Images - Max 10MB each)</p>
+      
+      <div id="attachments-container" class="space-y-4">
+        <div class="flex items-center gap-4">
+          <input type="file" id="file-upload" 
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+            class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            onchange="handleFileUpload(event)">
+          <button type="button" onclick="document.getElementById('file-upload').click()"
+            class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            <i class="fas fa-upload mr-2"></i>Upload File
+          </button>
+        </div>
+        
+        <div id="uploaded-files-list" class="space-y-2">
+          ${(formData.attachments || []).map((file, index) => `
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+              <div class="flex items-center gap-3">
+                <i class="fas fa-file text-blue-600"></i>
+                <span class="text-sm">${file.filename || 'File ' + (index + 1)}</span>
+                <span class="text-xs text-gray-500">${file.size ? (file.size / 1024).toFixed(1) + ' KB' : ''}</span>
+              </div>
+              <button type="button" onclick="removeAttachment(${index})" 
+                class="text-red-600 hover:text-red-800">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+        
+        <div id="upload-progress" class="hidden">
+          <div class="w-full bg-gray-200 rounded-full h-2">
+            <div id="upload-progress-bar" class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <p id="upload-status" class="text-sm text-gray-600 mt-2">Uploading...</p>
+        </div>
       </div>
     </div>
   `;
@@ -1054,6 +1209,34 @@ function renderEventDetail() {
           </div>
         ` : ''}
         
+        ${event.attachments ? `
+          <div class="border-t pt-6 mb-6">
+            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-paperclip mr-2"></i>Attachments</h3>
+            <div class="space-y-2">
+              ${(() => {
+                try {
+                  const attachments = typeof event.attachments === 'string' ? JSON.parse(event.attachments) : event.attachments;
+                  return attachments.map((file, index) => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                      <div class="flex items-center gap-3">
+                        <i class="fas fa-file text-blue-600"></i>
+                        <span class="text-sm">${file.filename || 'File ' + (index + 1)}</span>
+                        <span class="text-xs text-gray-500">${file.size ? (file.size / 1024).toFixed(1) + ' KB' : ''}</span>
+                      </div>
+                      <a href="${file.url}" download="${file.filename}" target="_blank"
+                        class="text-blue-600 hover:text-blue-800">
+                        <i class="fas fa-download"></i>
+                      </a>
+                    </div>
+                  `).join('');
+                } catch (e) {
+                  return '<p class="text-sm text-gray-500">No attachments</p>';
+                }
+              })()}
+            </div>
+          </div>
+        ` : ''}
+        
         <div class="flex space-x-4 mt-8 pt-6 border-t">
           <button onclick="printEventSheet()" class="border border-gray-300 px-6 py-2 rounded-lg hover:bg-gray-50">
             <i class="fas fa-print mr-2"></i> Print Event Sheet
@@ -1317,6 +1500,11 @@ async function saveEvent(status) {
   // Set vertical for vertical users
   if (state.currentUser.role === 'vertical') {
     data.vertical = state.currentUser.vertical_name;
+  }
+  
+  // Add attachments from state
+  if (state.eventFormData.attachments && state.eventFormData.attachments.length > 0) {
+    data.attachments = JSON.stringify(state.eventFormData.attachments);
   }
   
   // Validate required fields
