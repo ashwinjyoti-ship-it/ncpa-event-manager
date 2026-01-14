@@ -134,8 +134,8 @@ app.get('/api/events/:id', requireAuth, async (c) => {
   
   // Get technical officer assignment
   const techOfficer = await db.prepare(`
-    SELECT to.* FROM technical_officers to
-    JOIN event_technical_officers eto ON to.id = eto.officer_id
+    SELECT toff.* FROM technical_officers toff
+    JOIN event_technical_officers eto ON toff.id = eto.officer_id
     WHERE eto.event_id = ?
   `).bind(eventId).first<TechnicalOfficer>();
   
