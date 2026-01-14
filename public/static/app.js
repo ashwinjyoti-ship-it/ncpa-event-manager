@@ -137,7 +137,7 @@ function calculateDuration(startTime, endTime) {
   if (!startTime || !endTime) return null;
   const [startHour, startMin] = startTime.split(':').map(Number);
   const [endHour, endMin] = endTime.split(':').map(Number);
-  return endMinutes = endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return (endHour * 60 + endMin) - (startHour * 60 + startMin);
 }
 
 

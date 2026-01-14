@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - NCPA</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+        .status { background: white; padding: 20px; margin: 10px 0; border-radius: 8px; }
+        .ok { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>NCPA Debug Page</h1>
+    <div id="output"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script>
+        const output = document.getElementById('output');
+        
+        function log(msg, isError = false) {
+            const div = document.createElement('div');
+            div.className = 'status ' + (isError ? 'error' : 'ok');
+            div.textContent = msg;
+            output.appendChild(div);
+        }
+        
+        async function runTests() {
+            log('Starting tests...');
+            
+            // Test 1: Check if axios loaded
+            if (typeof axios !== 'undefined') {
+                log('✅ Axios loaded successfully');
+            } else {
+                log('❌ Axios failed to load', true);
+                return;
+            }
+            
+            // Test 2: Check API
+            try {
+                const response = await axios.get('/api/master/verticals');
+                log('✅ API working: ' + JSON.stringify(response.data));
+            } catch (error) {
+                log('❌ API error: ' + error.message, true);
+            }
+            
+            // Test 3: Check app.js loading
+            const scriptTest = document.createElement('script');
+            scriptTest.onerror = () => log('❌ app.js failed to load', true);
+            scriptTest.onload = () => log('✅ app.js loaded successfully');
+            scriptTest.src = '/static/app.js';
+            document.head.appendChild(scriptTest);
+        }
+        
+        runTests();
+    </script>
+</body>
+</html>
