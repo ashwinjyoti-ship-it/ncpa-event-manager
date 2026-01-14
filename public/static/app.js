@@ -100,6 +100,46 @@ function formatTime(timeString) {
   return timeString;
 }
 
+
+// Date format utilities (dd-mm-yyyy)
+function formatDateDDMMYYYY(dateString) {
+  if (!dateString) return '';
+  const [year, month, day] = dateString.split('-');
+  return `${day}-${month}-${year}`;
+}
+
+function parseDateDDMMYYYY(dateString) {
+  if (!dateString) return '';
+  const [day, month, year] = dateString.split('-');
+  return `${year}-${month}-${day}`;
+}
+
+function calculateDuration(startTime, endTime) {
+  if (!startTime || !endTime) return null;
+  const [startHour, startMin] = startTime.split(':').map(Number);
+  const [endHour, endMin] = endTime.split(':').map(Number);
+  return endMinutes = endHour * 60 + endMin) - (startHour * 60 + startMin);
+}
+
+
+function autoCalculateDuration() {
+  const startTime = document.querySelector('input[name="start_time"]')?.value;
+  const endTime = document.querySelector('input[name="end_time"]')?.value;
+  const durationInput = document.querySelector('input[name="event_duration_minutes"]');
+  
+  if (startTime && endTime && durationInput) {
+    const duration = calculateDuration(startTime, endTime);
+    if (duration > 0) {
+      durationInput.value = duration;
+      state.eventFormData.event_duration_minutes = duration;
+    }
+  }
+}
+
+
+
+
+
 function canEditEvent(event) {
   if (!state.currentUser) return false;
   if (state.currentUser.role === 'admin') return true;
@@ -342,7 +382,13 @@ function renderEventForm(isEdit) {
         </h2>
         
         <!-- Progress Indicator -->
-        <div class="mb-8">
+        <div class="mb-8 bg-gray-50 p-4 rounded-lg">
+          <div class="text-center mb-2">
+            <span class="text-lg font-bold text-blue-600">Step ${step} of 4</span>
+            <span class="text-sm text-gray-600 ml-2">
+              ${['Event Basics', 'Technical Requirements', 'Schedule & Support', 'Additional Details & Review'][step-1]}
+            </span>
+          </div>
           <div class="flex items-center justify-between">
             ${[1, 2, 3, 4].map(s => `
               <div class="flex items-center ${s < 4 ? 'flex-1' : ''}">
@@ -416,20 +462,20 @@ function renderEventFormStep1(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Event Title <span class="text-red-500">*</span></label>
           <input type="text" name="event_title" value="${formData.event_title || ''}" required
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Event Date <span class="text-red-500">*</span></label>
-          <input type="date" name="event_date" value="${formData.event_date || ''}" required
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+          <input type="date" name="event_date" placeholder="DD-MM-YYYY" value="${formData.event_date || ''}" required
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
       
       <div>
         <label class="block text-sm font-medium mb-2">Event Description</label>
         <textarea name="event_description" rows="3"
-          class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.event_description || ''}</textarea>
+          class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.event_description || ''}</textarea>
       </div>
       
       <h3 class="text-lg font-semibold border-b pb-2 pt-4">Multi-Day Event Settings</h3>
@@ -437,23 +483,23 @@ function renderEventFormStep1(formData) {
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
           <label class="block text-sm font-medium mb-2">Show End Date</label>
-          <input type="date" name="show_end_date" value="${formData.show_end_date || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+          <input type="date" name="show_end_date" placeholder="DD-MM-YYYY" value="${formData.show_end_date || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
           <p class="text-xs text-gray-500 mt-1">Leave blank for single-day events</p>
         </div>
         
         <div>
-          <label class="block text-sm font-medium mb-2">Rehearsal Dates</label>
+          <label class="block text-sm font-medium mb-2">Setup/Rehearsal Dates</label>
           <input type="text" name="rehearsal_dates" value="${formData.rehearsal_dates || ''}"
             placeholder="YYYY-MM-DD, YYYY-MM-DD"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Show Dates</label>
           <input type="text" name="show_dates" value="${formData.show_dates || ''}"
             placeholder="YYYY-MM-DD, YYYY-MM-DD"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
       
@@ -463,7 +509,7 @@ function renderEventFormStep1(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Venue <span class="text-red-500">*</span></label>
           <select name="venue_name" required
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
             <option value="">Select Venue</option>
             ${state.venues.map(v => `
               <option value="${v}" ${formData.venue_name === v ? 'selected' : ''}>${v}</option>
@@ -474,19 +520,19 @@ function renderEventFormStep1(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Event Duration (minutes)</label>
           <input type="number" name="event_duration_minutes" value="${formData.event_duration_minutes || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Start Time</label>
           <input type="time" name="start_time" value="${formData.start_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="autoCalculateDuration()"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">End Time</label>
           <input type="time" name="end_time" value="${formData.end_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="autoCalculateDuration()"></textarea>
         </div>
       </div>
       
@@ -508,20 +554,28 @@ function renderEventFormStep1(formData) {
           <label class="block text-sm font-medium mb-2">Event Type</label>
           <input type="text" name="event_type" value="${formData.event_type || ''}"
             placeholder="e.g., Concert, Workshop, Festival"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Collaboration Details</label>
           <input type="text" name="collaboration_details" value="${formData.collaboration_details || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
+        
+        <div>
+          <label class="block text-sm font-medium mb-2">Program Officer</label>
+          <input type="text" name="program_officer" value="${formData.program_officer || ''}"
+            placeholder="Name - Title"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+
         <div>
           <label class="block text-sm font-medium mb-2">Vertical/Event Contact</label>
           <input type="text" name="vertical_event_contact" value="${formData.vertical_event_contact || ''}"
             placeholder="Name - email@ncpa.com"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
     </div>
@@ -537,19 +591,19 @@ function renderEventFormStep2(formData) {
         <div class="md:col-span-3">
           <label class="block text-sm font-medium mb-2">Sound Requirements</label>
           <textarea name="sound_requirements" rows="3"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.sound_requirements || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.sound_requirements || ''}</textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Sound Call Time</label>
           <input type="time" name="sound_call_time" value="${formData.sound_call_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Sound Check Time</label>
           <input type="time" name="sound_check_time" value="${formData.sound_check_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
       
@@ -559,7 +613,7 @@ function renderEventFormStep2(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Light Requirement</label>
           <select name="light_requirement"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
             <option value="">Select</option>
             <option value="NCPA Basic" ${formData.light_requirement === 'NCPA Basic' ? 'selected' : ''}>NCPA Basic</option>
             <option value="Additional Required" ${formData.light_requirement === 'Additional Required' ? 'selected' : ''}>Additional Required</option>
@@ -570,13 +624,13 @@ function renderEventFormStep2(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Light Call Time</label>
           <input type="time" name="light_call_time" value="${formData.light_call_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div class="md:col-span-3">
           <label class="block text-sm font-medium mb-2">Light Setup Instructions</label>
           <textarea name="light_setup_instructions" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.light_setup_instructions || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.light_setup_instructions || ''}</textarea>
         </div>
       </div>
       
@@ -586,25 +640,25 @@ function renderEventFormStep2(formData) {
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Stage Configuration</label>
           <textarea name="stage_configuration" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.stage_configuration || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.stage_configuration || ''}</textarea>
         </div>
         
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Stage Props/Furniture</label>
           <textarea name="stage_props_furniture" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.stage_props_furniture || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.stage_props_furniture || ''}</textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Stage Call Time</label>
           <input type="time" name="stage_call_time" value="${formData.stage_call_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Stage Special Instructions</label>
           <textarea name="stage_special_instructions" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.stage_special_instructions || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.stage_special_instructions || ''}</textarea>
         </div>
       </div>
       
@@ -627,25 +681,25 @@ function renderEventFormStep3(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Setup Start Time</label>
           <input type="time" name="setup_start_time" value="${formData.setup_start_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">AC Start Time</label>
           <input type="time" name="ac_start_time" value="${formData.ac_start_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">AC End Time</label>
           <input type="time" name="ac_end_time" value="${formData.ac_end_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Dismantling Duration (hours)</label>
           <input type="number" step="0.5" name="dismantling_duration_hours" value="${formData.dismantling_duration_hours || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
       
@@ -655,7 +709,7 @@ function renderEventFormStep3(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Green Rooms Required</label>
           <select name="green_rooms_required"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
             <option value="">Select</option>
             <option value="Yes" ${formData.green_rooms_required === 'Yes' ? 'selected' : ''}>Yes</option>
             <option value="No" ${formData.green_rooms_required === 'No' ? 'selected' : ''}>No</option>
@@ -665,19 +719,19 @@ function renderEventFormStep3(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Green Rooms Ready Time</label>
           <input type="time" name="green_rooms_ready_time" value="${formData.green_rooms_ready_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Green Room Amenities</label>
           <textarea name="green_room_amenities" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.green_room_amenities || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.green_room_amenities || ''}</textarea>
         </div>
         
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Foyer Requirements</label>
           <textarea name="foyer_requirements" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.foyer_requirements || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.foyer_requirements || ''}</textarea>
         </div>
       </div>
       
@@ -687,7 +741,7 @@ function renderEventFormStep3(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Ushers Required</label>
           <select name="ushers_required"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
             <option value="">Select</option>
             <option value="Yes" ${formData.ushers_required === 'Yes' ? 'selected' : ''}>Yes</option>
             <option value="No" ${formData.ushers_required === 'No' ? 'selected' : ''}>No</option>
@@ -697,37 +751,37 @@ function renderEventFormStep3(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Ushers Count</label>
           <input type="number" name="ushers_count" value="${formData.ushers_count || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Ushers Call Time</label>
           <input type="time" name="ushers_call_time" value="${formData.ushers_call_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Photographer</label>
           <input type="text" name="photographer" value="${formData.photographer || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Photographer Coverage</label>
           <input type="text" name="photographer_coverage" value="${formData.photographer_coverage || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Loaders Required</label>
           <input type="number" name="loaders_required" value="${formData.loaders_required || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Loaders Call Time</label>
           <input type="time" name="loaders_call_time" value="${formData.loaders_call_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
       
@@ -738,20 +792,20 @@ function renderEventFormStep3(formData) {
           <label class="block text-sm font-medium mb-2">Audio Recording</label>
           <input type="text" name="audio_recording" value="${formData.audio_recording || ''}"
             placeholder="e.g., Yes - NCPA"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Video Recording</label>
           <input type="text" name="video_recording" value="${formData.video_recording || ''}"
             placeholder="e.g., Yes - NCPA"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">No. of Camera Setup</label>
           <input type="number" name="no_of_camera_setup" value="${formData.no_of_camera_setup || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
     </div>
@@ -767,7 +821,7 @@ function renderEventFormStep4(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Catering Required</label>
           <select name="catering_required"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
             <option value="">Select</option>
             <option value="Yes" ${formData.catering_required === 'Yes' ? 'selected' : ''}>Yes</option>
             <option value="No" ${formData.catering_required === 'No' ? 'selected' : ''}>No</option>
@@ -777,36 +831,28 @@ function renderEventFormStep4(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Catering Provider</label>
           <input type="text" name="catering_provider" value="${formData.catering_provider || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Catering Before Show</label>
           <input type="text" name="catering_before_show" value="${formData.catering_before_show || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Catering Interval</label>
           <input type="text" name="catering_interval" value="${formData.catering_interval || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Catering Backstage</label>
-          <input type="text" name="catering_backstage" value="${formData.catering_backstage || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+          <textarea name="catering_backstage" rows="3" value="${formData.catering_backstage || ''}"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
-        <div>
-          <label class="block text-sm font-medium mb-2">Interval</label>
-          <select name="interval"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-            <option value="">Select</option>
-            <option value="Yes" ${formData.interval === 'Yes' ? 'selected' : ''}>Yes</option>
-            <option value="No" ${formData.interval === 'No' ? 'selected' : ''}>No</option>
-          </select>
-        </div>
+        
       </div>
       
       <h3 class="text-lg font-semibold border-b pb-2 pt-4">Logistics</h3>
@@ -815,25 +861,25 @@ function renderEventFormStep4(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Parking Requirements</label>
           <textarea name="parking_requirements" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.parking_requirements || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.parking_requirements || ''}</textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Transportation Notes</label>
           <textarea name="transportation_notes" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.transportation_notes || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.transportation_notes || ''}</textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Security Notes</label>
           <textarea name="security_notes" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.security_notes || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.security_notes || ''}</textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Housekeeping Instructions</label>
           <textarea name="housekeeping_instructions" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.housekeeping_instructions || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.housekeeping_instructions || ''}</textarea>
         </div>
       </div>
       
@@ -844,25 +890,25 @@ function renderEventFormStep4(formData) {
           <label class="block text-sm font-medium mb-2">Piano Required</label>
           <input type="text" name="piano_required" value="${formData.piano_required || ''}"
             placeholder="e.g., Yamaha Grand"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Piano Tuning Time</label>
           <input type="time" name="piano_tuning_time" value="${formData.piano_tuning_time || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Special Equipment List</label>
           <textarea name="special_equipment_list" rows="2"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.special_equipment_list || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.special_equipment_list || ''}</textarea>
         </div>
         
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-2">Special Instructions</label>
           <textarea name="special_instructions" rows="3"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">${formData.special_instructions || ''}</textarea>
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.special_instructions || ''}</textarea>
         </div>
       </div>
       
@@ -937,6 +983,7 @@ function renderEventDetail() {
           <div>
             <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-users mr-2"></i>Crew Assignments</h3>
             <div class="space-y-4">
+              ${(state.currentUser.role === 'sound_head' || state.currentUser.role === 'admin') ? `
               <div>
                 <p class="font-semibold text-sm mb-2">Sound Crew:</p>
                 ${soundCrew.length > 0 ? `
@@ -944,26 +991,37 @@ function renderEventDetail() {
                     ${soundCrew.map(c => `<li>${c.name}</li>`).join('')}
                   </ul>
                 ` : '<p class="text-sm text-gray-500">Not assigned</p>'}
-                ${canAssign && state.currentUser.role === 'sound_head' ? `
-                  <button onclick="showSoundCrewAssignment(${event.id})" 
-                    class="mt-2 text-sm text-blue-600 hover:text-blue-800">
-                    <i class="fas fa-edit mr-1"></i> Assign Crew
-                  </button>
-                ` : ''}
+                <button onclick="showSoundCrewAssignment(${event.id})" 
+                  class="mt-2 text-sm text-blue-600 hover:text-blue-800">
+                  <i class="fas fa-edit mr-1"></i> Assign Crew
+                </button>
               </div>
+              ` : ''}
               
+              ${(state.currentUser.role === 'technical_head' || state.currentUser.role === 'admin') ? `
               <div>
                 <p class="font-semibold text-sm mb-2">Technical Officer:</p>
                 ${techOfficer ? `
                   <p class="text-sm">${techOfficer.name}</p>
                 ` : '<p class="text-sm text-gray-500">Not assigned</p>'}
-                ${canAssign && state.currentUser.role === 'technical_head' ? `
-                  <button onclick="showTechnicalOfficerAssignment(${event.id})" 
-                    class="mt-2 text-sm text-blue-600 hover:text-blue-800">
-                    <i class="fas fa-edit mr-1"></i> Assign Officer
-                  </button>
-                ` : ''}
+                <button onclick="showTechnicalOfficerAssignment(${event.id})" 
+                  class="mt-2 text-sm text-blue-600 hover:text-blue-800">
+                  <i class="fas fa-edit mr-1"></i> Assign Officer
+                </button>
               </div>
+              ` : ''}
+              
+              ${state.currentUser.role === 'vertical' ? `
+              <div>
+                <p class="font-semibold text-sm mb-2">Assigned Crew:</p>
+                ${soundCrew.length > 0 ? `
+                  <p class="text-sm">Sound Crew: ${soundCrew.map(c => c.name).join(', ')}</p>
+                ` : ''}
+                ${techOfficer ? `
+                  <p class="text-sm">Technical Officer: ${techOfficer.name}</p>
+                ` : '<p class="text-sm text-gray-500">No crew assigned yet</p>'}
+              </div>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -1035,12 +1093,26 @@ function renderCalendar() {
 }
 
 function renderCrewManagement() {
+  const isAdmin = state.currentUser.role === 'admin';
+  
   return `
     ${renderHeader()}
     
     <main class="container mx-auto px-4 py-8 max-w-6xl">
       <div class="bg-white rounded-lg shadow-lg p-8">
-        <h2 class="text-2xl font-bold ncpa-blue mb-6">Crew Management</h2>
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold ncpa-blue">Crew Management</h2>
+          ${isAdmin ? `
+            <div class="space-x-4">
+              <button onclick="showAddSoundCrew()" class="ncpa-bg-blue text-white px-4 py-2 rounded-lg hover:bg-blue-900">
+                <i class="fas fa-plus mr-2"></i> Add Sound Crew
+              </button>
+              <button onclick="showAddTechnicalOfficer()" class="ncpa-bg-blue text-white px-4 py-2 rounded-lg hover:bg-blue-900">
+                <i class="fas fa-plus mr-2"></i> Add Technical Officer
+              </button>
+            </div>
+          ` : ''}
+        </div>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div>
@@ -1052,6 +1124,7 @@ function renderCrewManagement() {
                     <div>
                       <p class="font-semibold">${crew.name}</p>
                       <p class="text-sm text-gray-600">${crew.email || 'No email'}</p>
+                      ${crew.phone ? `<p class="text-sm text-gray-600">${crew.phone}</p>` : ''}
                     </div>
                   </div>
                 `).join('')}
@@ -1068,6 +1141,7 @@ function renderCrewManagement() {
                     <div>
                       <p class="font-semibold">${officer.name}</p>
                       <p class="text-sm text-gray-600">${officer.email || 'No email'}</p>
+                      ${officer.phone ? `<p class="text-sm text-gray-600">${officer.phone}</p>` : ''}
                     </div>
                   </div>
                 `).join('')}
@@ -1181,9 +1255,16 @@ async function handleLogout() {
 function nextStep() {
   // Collect current step data
   const form = document.getElementById('event-form');
+  if (!form) return;
+  
   const formData = new FormData(form);
   for (let [key, value] of formData.entries()) {
-    state.eventFormData[key] = value;
+    state.eventFormData[key] = value || null;
+  }
+  
+  // Set vertical for vertical users
+  if (state.currentUser.role === 'vertical') {
+    state.eventFormData.vertical = state.currentUser.vertical_name;
   }
   
   // Validate step 1 (required fields)
@@ -1194,6 +1275,8 @@ function nextStep() {
     }
   }
   
+  console.log('Moving to next step. Current form data:', state.eventFormData);
+  
   state.eventFormStep++;
   renderApp();
   window.scrollTo(0, 0);
@@ -1202,9 +1285,11 @@ function nextStep() {
 function prevStep() {
   // Collect current step data
   const form = document.getElementById('event-form');
-  const formData = new FormData(form);
-  for (let [key, value] of formData.entries()) {
-    state.eventFormData[key] = value;
+  if (form) {
+    const formData = new FormData(form);
+    for (let [key, value] of formData.entries()) {
+      state.eventFormData[key] = value || null;
+    }
   }
   
   state.eventFormStep--;
@@ -1215,6 +1300,11 @@ function prevStep() {
 async function saveEvent(status) {
   // Collect all form data
   const form = document.getElementById('event-form');
+  if (!form) {
+    alert('Form not found. Please try again.');
+    return;
+  }
+  
   const formData = new FormData(form);
   const data = {};
   for (let [key, value] of formData.entries()) {
@@ -1228,6 +1318,14 @@ async function saveEvent(status) {
   if (state.currentUser.role === 'vertical') {
     data.vertical = state.currentUser.vertical_name;
   }
+  
+  // Validate required fields
+  if (!data.event_title || !data.event_date || !data.venue_name) {
+    alert('Please fill in all required fields: Event Title, Date, and Venue');
+    return;
+  }
+  
+  console.log('Saving event with data:', data);
   
   try {
     if (state.currentView === 'event-edit' && state.currentEvent) {
@@ -1243,7 +1341,9 @@ async function saveEvent(status) {
     await loadEvents();
     navigateTo('dashboard');
   } catch (error) {
-    alert('Error saving event: ' + error.response?.data?.error || error.message);
+    console.error('Save error:', error);
+    const errorMsg = error.response?.data?.error || error.message || 'Unknown error';
+    alert('Error saving event: ' + errorMsg);
   }
 }
 
@@ -1364,8 +1464,112 @@ async function showTechnicalOfficerAssignment(eventId) {
   });
 }
 
+
+function showAddSoundCrew() {
+  const html = `
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" id="add-crew-modal">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Add Sound Crew Member</h3>
+        <form id="add-crew-form">
+          <div class="space-y-4 mb-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Name *</label>
+              <input type="text" name="name" required class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Email</label>
+              <input type="email" name="email" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Phone</label>
+              <input type="tel" name="phone" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+          </div>
+          <div class="flex space-x-4">
+            <button type="button" onclick="closeModal()" class="flex-1 border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50">
+              Cancel
+            </button>
+            <button type="submit" class="flex-1 ncpa-bg-blue text-white px-4 py-2 rounded-lg hover:bg-blue-900">
+              Add
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+  
+  document.getElementById('add-crew-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    try {
+      await api.addSoundCrew(data);
+      alert('Sound crew member added successfully!');
+      closeModal();
+      await loadInitialData();
+      navigateTo('crew-management');
+    } catch (error) {
+      alert('Error adding crew member: ' + error.message);
+    }
+  });
+}
+
+function showAddTechnicalOfficer() {
+  const html = `
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" id="add-crew-modal">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Add Technical Officer</h3>
+        <form id="add-officer-form">
+          <div class="space-y-4 mb-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Name *</label>
+              <input type="text" name="name" required class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Email</label>
+              <input type="email" name="email" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Phone</label>
+              <input type="tel" name="phone" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+          </div>
+          <div class="flex space-x-4">
+            <button type="button" onclick="closeModal()" class="flex-1 border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50">
+              Cancel
+            </button>
+            <button type="submit" class="flex-1 ncpa-bg-blue text-white px-4 py-2 rounded-lg hover:bg-blue-900">
+              Add
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+  
+  document.getElementById('add-officer-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    try {
+      await api.addTechnicalOfficer(data);
+      alert('Technical officer added successfully!');
+      closeModal();
+      await loadInitialData();
+      navigateTo('crew-management');
+    } catch (error) {
+      alert('Error adding technical officer: ' + error.message);
+    }
+  });
+}
+
+
 function closeModal() {
-  const modal = document.getElementById('crew-modal');
+  const modal = document.getElementById('crew-modal') || document.getElementById('add-crew-modal');
   if (modal) modal.remove();
 }
 

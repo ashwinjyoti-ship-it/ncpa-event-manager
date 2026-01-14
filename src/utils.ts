@@ -69,6 +69,9 @@ export function canViewEvent(
   eventCreatedBy: number,
   userId: number
 ): boolean {
+  // Admin can view everything
+  if (userRole === 'admin') return true;
+  
   // Published events visible to all
   if (eventStatus === 'published') return true;
   
