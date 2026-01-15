@@ -1,0 +1,14 @@
+BATCH FIX LIST - All 12 remaining changes:
+
+1. Multi-date TO separator (lines to find: show_dates, rehearsal_dates display)
+2. Date format dd-mm-yyyy (all date inputs and displays)
+3. Venue ALL CAPS (line ~638 venue dropdown)
+4. Remove Usher count (line ~730-735)
+5. Catering Before/Interval Yes/No dropdowns (line ~840-860)
+6. Date validation warning (add to nextStep function)
+7. Rename "Green room ready time" to "Green room to be opened by" (line ~710)
+8. Fix save validation (lines 1455, 1511)
+9. Add top navigation (add to renderEventForm before form)
+10. Calendar demo events (line ~1225-1247)
+11. Crew Add/Delete (lines 1095-1180 crew management)
+12. Filter improvements (lines 420-432 dashboard filters)

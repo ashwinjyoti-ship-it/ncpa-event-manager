@@ -530,6 +530,26 @@ function renderEventForm(isEdit) {
           </div>
         </div>
         
+        <!-- Top Navigation -->
+        <div class="flex justify-between mb-6 pb-4 border-b">
+          <div>
+            ${step > 1 ? `
+              <button type="button" onclick="prevStep()" 
+                class="px-4 py-2 text-blue-600 hover:text-blue-800">
+                <i class="fas fa-arrow-left mr-2"></i> Previous
+              </button>
+            ` : ''}
+          </div>
+          <div>
+            ${step < 4 ? `
+              <button type="button" onclick="nextStep()" 
+                class="px-4 py-2 text-blue-600 hover:text-blue-800">
+                Next <i class="fas fa-arrow-right ml-2"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+        
         <form id="event-form">
           ${step === 1 ? renderEventFormStep1(formData) : ''}
           ${step === 2 ? renderEventFormStep2(formData) : ''}
@@ -635,7 +655,7 @@ function renderEventFormStep1(formData) {
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
             <option value="">Select Venue</option>
             ${state.venues.map(v => `
-              <option value="${v}" ${formData.venue_name === v ? 'selected' : ''}>${v}</option>
+              <option value="${v}" ${formData.venue_name === v ? 'selected' : ''}>${v.toUpperCase()}</option>
             `).join('')}
           </select>
         </div>
@@ -872,7 +892,7 @@ function renderEventFormStep3(formData) {
         </div>
         
         <div>
-          <label class="block text-sm font-medium mb-2">Green Rooms Ready Time</label>
+          <label class="block text-sm font-medium mb-2">Green Room to be Opened By</label>
           <input type="time" name="green_rooms_ready_time" value="${formData.green_rooms_ready_time || ''}"
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
@@ -901,12 +921,6 @@ function renderEventFormStep3(formData) {
             <option value="Yes" ${formData.ushers_required === 'Yes' ? 'selected' : ''}>Yes</option>
             <option value="No" ${formData.ushers_required === 'No' ? 'selected' : ''}>No</option>
           </select>
-        </div>
-        
-        <div>
-          <label class="block text-sm font-medium mb-2">Ushers Count</label>
-          <input type="number" name="ushers_count" value="${formData.ushers_count || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
@@ -991,14 +1005,22 @@ function renderEventFormStep4(formData) {
         
         <div>
           <label class="block text-sm font-medium mb-2">Catering Before Show</label>
-          <input type="text" name="catering_before_show" value="${formData.catering_before_show || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+          <select name="catering_before_show"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="Yes" ${formData.catering_before_show === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${formData.catering_before_show === 'No' ? 'selected' : ''}>No</option>
+          </select>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Catering Interval</label>
-          <input type="text" name="catering_interval" value="${formData.catering_interval || ''}"
-            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+          <select name="catering_interval"
+            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Select</option>
+            <option value="Yes" ${formData.catering_interval === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${formData.catering_interval === 'No' ? 'selected' : ''}>No</option>
+          </select>
         </div>
         
         <div>
