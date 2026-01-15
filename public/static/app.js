@@ -610,8 +610,9 @@ function renderEventFormStep1(formData) {
         
         <div>
           <label class="block text-sm font-medium mb-2">Event Date <span class="text-red-500">*</span></label>
-          <input type="date" name="event_date" placeholder="DD-MM-YYYY" value="${formData.event_date || ''}" required
+          <input type="date" name="event_date" value="${formData.event_date || ''}" required
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+          <p class="text-xs text-gray-500 mt-1">Format: dd-mm-yyyy</p>
         </div>
       </div>
       
@@ -634,14 +635,14 @@ function renderEventFormStep1(formData) {
         <div>
           <label class="block text-sm font-medium mb-2">Setup/Rehearsal Dates</label>
           <input type="text" name="rehearsal_dates" value="${formData.rehearsal_dates || ''}"
-            placeholder="YYYY-MM-DD, YYYY-MM-DD"
+            placeholder="dd-mm-yyyy TO dd-mm-yyyy"
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         
         <div>
           <label class="block text-sm font-medium mb-2">Show Dates</label>
           <input type="text" name="show_dates" value="${formData.show_dates || ''}"
-            placeholder="YYYY-MM-DD, YYYY-MM-DD"
+            placeholder="dd-mm-yyyy TO dd-mm-yyyy"
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
       </div>
@@ -1480,6 +1481,18 @@ function nextStep() {
       alert('Please fill in all required fields (Event Title, Date, Venue)');
       return;
     }
+    
+    // Check if event date is in the past
+    const eventDate = new Date(state.eventFormData.event_date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (eventDate < today) {
+      const confirmPast = confirm('⚠️ Warning: Event date is in the past. Do you want to continue?');
+      if (!confirmPast) {
+        return;
+      }
+    }
   }
   
   console.log('Moving to next step. Current form data:', state.eventFormData);
@@ -1531,9 +1544,14 @@ async function saveEvent(status) {
     data.attachments = JSON.stringify(state.eventFormData.attachments);
   }
   
-  // Validate required fields
+  // Validate required fields (after vertical is set)
   if (!data.event_title || !data.event_date || !data.venue_name) {
     alert('Please fill in all required fields: Event Title, Date, and Venue');
+    console.error('Validation failed:', { 
+      title: data.event_title, 
+      date: data.event_date, 
+      venue: data.venue_name 
+    });
     return;
   }
   
