@@ -11,7 +11,8 @@ const state = {
   currentView: 'login',
   currentEvent: null,
   eventFormData: {},
-  eventFormStep: 1
+  eventFormStep: 1,
+  activeFilters: {}
 };
 
 // ==================== API CALLS ====================
@@ -416,15 +417,54 @@ function renderDashboard() {
         
         <!-- Filters -->
         <div class="bg-white p-6 rounded-lg shadow mb-6">
-          <h3 class="font-semibold mb-4">Filters</h3>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <input type="date" id="filter-date-from" placeholder="From Date" 
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-semibold">Filters</h3>
+            ${Object.keys(state.activeFilters).length > 0 ? `
+              <button onclick="clearFilters()" class="text-sm text-red-600 hover:text-red-800">
+                <i class="fas fa-times mr-1"></i>Clear All Filters
+              </button>
+            ` : ''}
+          </div>
+          
+          ${Object.keys(state.activeFilters).length > 0 ? `
+            <div class="mb-4 flex flex-wrap gap-2">
+              ${state.activeFilters.date_from ? `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+                  From: ${formatDateDDMMYYYY(state.activeFilters.date_from)}
+                </span>
+              ` : ''}
+              ${state.activeFilters.date_to ? `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+                  To: ${formatDateDDMMYYYY(state.activeFilters.date_to)}
+                </span>
+              ` : ''}
+              ${state.activeFilters.venue ? `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+                  Venue: ${state.activeFilters.venue}
+                </span>
+              ` : ''}
+              ${state.activeFilters.vertical ? `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+                  Vertical: ${state.activeFilters.vertical}
+                </span>
+              ` : ''}
+            </div>
+          ` : ''}
+          
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <input type="date" id="filter-date-from" 
+              value="${state.activeFilters.date_from || ''}" 
               class="px-4 py-2 border rounded-lg">
-            <input type="date" id="filter-date-to" placeholder="To Date"
+            <input type="date" id="filter-date-to" 
+              value="${state.activeFilters.date_to || ''}"
               class="px-4 py-2 border rounded-lg">
             <select id="filter-venue" class="px-4 py-2 border rounded-lg">
               <option value="">All Venues</option>
-              ${state.venues.map(v => `<option value="${v}">${v}</option>`).join('')}
+              ${state.venues.map(v => `<option value="${v}" ${state.activeFilters.venue === v ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+            <select id="filter-vertical" class="px-4 py-2 border rounded-lg">
+              <option value="">All Verticals</option>
+              ${state.verticals.map(v => `<option value="${v}" ${state.activeFilters.vertical === v ? 'selected' : ''}>${v}</option>`).join('')}
             </select>
             <button onclick="applyFilters()" class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
               Apply Filters
@@ -1863,13 +1903,22 @@ async function applyFilters() {
   const dateFrom = document.getElementById('filter-date-from').value;
   const dateTo = document.getElementById('filter-date-to').value;
   const venue = document.getElementById('filter-venue').value;
+  const vertical = document.getElementById('filter-vertical').value;
   
   const filters = {};
   if (dateFrom) filters.date_from = dateFrom;
   if (dateTo) filters.date_to = dateTo;
   if (venue) filters.venue = venue;
+  if (vertical) filters.vertical = vertical;
   
+  state.activeFilters = filters;
   await loadEvents(filters);
+  renderApp();
+}
+
+async function clearFilters() {
+  state.activeFilters = {};
+  await loadEvents({});
   renderApp();
 }
 
