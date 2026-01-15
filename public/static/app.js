@@ -1334,10 +1334,21 @@ function renderCrewManagement() {
                       <p class="text-sm text-gray-600">${crew.email || 'No email'}</p>
                       ${crew.phone ? `<p class="text-sm text-gray-600">${crew.phone}</p>` : ''}
                     </div>
+                    ${(isAdmin || state.currentUser.role === 'sound_head') ? `
+                      <button onclick="deleteSoundCrew(${crew.id})" 
+                        class="text-red-600 hover:text-red-800 px-3 py-1">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    ` : ''}
                   </div>
                 `).join('')}
               </div>
             ` : '<p class="text-gray-500 mb-4">No sound crew members</p>'}
+            ${(isAdmin || state.currentUser.role === 'sound_head') ? `
+              <button onclick="showAddSoundCrew()" class="border border-blue-600 text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50">
+                <i class="fas fa-plus mr-2"></i> Add Sound Crew
+              </button>
+            ` : ''}
           </div>
           
           <div>
@@ -1351,10 +1362,21 @@ function renderCrewManagement() {
                       <p class="text-sm text-gray-600">${officer.email || 'No email'}</p>
                       ${officer.phone ? `<p class="text-sm text-gray-600">${officer.phone}</p>` : ''}
                     </div>
+                    ${(isAdmin || state.currentUser.role === 'technical_head') ? `
+                      <button onclick="deleteTechnicalOfficer(${officer.id})" 
+                        class="text-red-600 hover:text-red-800 px-3 py-1">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    ` : ''}
                   </div>
                 `).join('')}
               </div>
             ` : '<p class="text-gray-500 mb-4">No technical officers</p>'}
+            ${(isAdmin || state.currentUser.role === 'technical_head') ? `
+              <button onclick="showAddTechnicalOfficer()" class="border border-blue-600 text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50">
+                <i class="fas fa-plus mr-2"></i> Add Technical Officer
+              </button>
+            ` : ''}
           </div>
         </div>
       </div>
@@ -1795,6 +1817,38 @@ function showAddTechnicalOfficer() {
       alert('Error adding technical officer: ' + error.message);
     }
   });
+}
+
+async function deleteSoundCrew(crewId) {
+  if (!confirm('Are you sure you want to delete this sound crew member?')) {
+    return;
+  }
+  
+  try {
+    // Call API to mark as inactive
+    await axios.put(`/api/crew/sound/${crewId}`, { active: 0 });
+    alert('Sound crew member deleted successfully');
+    await loadInitialData();
+    navigateTo('crew-management');
+  } catch (error) {
+    alert('Error deleting sound crew: ' + error.message);
+  }
+}
+
+async function deleteTechnicalOfficer(officerId) {
+  if (!confirm('Are you sure you want to delete this technical officer?')) {
+    return;
+  }
+  
+  try {
+    // Call API to mark as inactive
+    await axios.put(`/api/crew/technical/${officerId}`, { active: 0 });
+    alert('Technical officer deleted successfully');
+    await loadInitialData();
+    navigateTo('crew-management');
+  } catch (error) {
+    alert('Error deleting technical officer: ' + error.message);
+  }
 }
 
 

@@ -367,6 +367,32 @@ app.post('/api/crew/technical', requireRole('technical_head', 'admin'), async (c
   return c.json({ success: true, id: result.meta.last_row_id });
 });
 
+// Update sound crew (for delete/deactivate)
+app.put('/api/crew/sound/:id', requireRole('sound_head', 'admin'), async (c) => {
+  const db = c.env.DB;
+  const crewId = c.req.param('id');
+  const { active } = await c.req.json();
+  
+  await db.prepare(
+    'UPDATE sound_crew SET active = ? WHERE id = ?'
+  ).bind(active, crewId).run();
+  
+  return c.json({ success: true });
+});
+
+// Update technical officer (for delete/deactivate)
+app.put('/api/crew/technical/:id', requireRole('technical_head', 'admin'), async (c) => {
+  const db = c.env.DB;
+  const officerId = c.req.param('id');
+  const { active } = await c.req.json();
+  
+  await db.prepare(
+    'UPDATE technical_officers SET active = ? WHERE id = ?'
+  ).bind(active, officerId).run();
+  
+  return c.json({ success: true });
+});
+
 // Assign sound crew to event
 app.post('/api/events/:id/assign-sound-crew', requireRole('sound_head', 'admin'), async (c) => {
   const user = c.get('user') as SessionUser;
