@@ -1083,8 +1083,10 @@ function renderEventFormStep4(formData) {
 // NCPA Event Management - Part 2 (Event Detail, Calendar, Handlers)
 
 function renderEventDetail() {
-  const event = state.currentEvent;
-  if (!event) return '<div>Loading...</div>';
+  if (!state.currentEvent) return '<div>Loading...</div>';
+  
+  const event = state.currentEvent.event;
+  if (!event) return '<div>Event not found</div>';
   
   const soundCrew = state.currentEvent.sound_crew || [];
   const techOfficer = state.currentEvent.technical_officer;
