@@ -1189,93 +1189,147 @@ function renderEventDetail() {
           <p class="text-sm text-gray-500">Record ID: <span class="font-mono">${event.record_id}</span></p>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-          <div>
-            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-calendar mr-2"></i>Event Details</h3>
-            <dl class="space-y-2 text-sm">
-              <div><dt class="inline font-semibold">Date:</dt> <dd class="inline">${formatDate(event.event_date)} (${event.week_day})</dd></div>
-              <div><dt class="inline font-semibold">Time:</dt> <dd class="inline">${formatTime(event.start_time)} - ${formatTime(event.end_time)}</dd></div>
-              <div><dt class="inline font-semibold">Duration:</dt> <dd class="inline">${event.event_duration_minutes || 'N/A'} minutes</dd></div>
-              <div><dt class="inline font-semibold">Venue:</dt> <dd class="inline">${event.venue_name}</dd></div>
-              <div><dt class="inline font-semibold">Vertical:</dt> <dd class="inline">${event.vertical}</dd></div>
-              <div><dt class="inline font-semibold">Event Type:</dt> <dd class="inline">${event.event_type || 'N/A'}</dd></div>
-              <div><dt class="inline font-semibold">Contact:</dt> <dd class="inline">${event.vertical_event_contact || 'N/A'}</dd></div>
-            </dl>
+        <!-- Sound Section -->
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-volume-up mr-2"></i>Sound</h3>
+          <div class="space-y-3 text-sm">
+            ${event.sound_requirements ? `<div><span class="font-semibold">Requirements:</span> ${event.sound_requirements}</div>` : ''}
+            ${event.sound_check_time ? `<div><span class="font-semibold">Check Time:</span> ${formatTime(event.sound_check_time)}</div>` : ''}
+            ${event.sound_call_time ? `<div><span class="font-semibold">CALL TIME:</span> <span class="text-lg font-bold">${formatTime(event.sound_call_time)}</span></div>` : ''}
           </div>
-          
+        </div>
+
+        <!-- Lighting Section -->
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-lightbulb mr-2"></i>Lighting</h3>
+          <div class="space-y-3 text-sm">
+            ${event.light_requirement ? `<div><span class="font-semibold">Level:</span> ${event.light_requirement}</div>` : ''}
+            ${event.light_setup_instructions ? `<div><span class="font-semibold">Setup Instructions:</span> ${event.light_setup_instructions}</div>` : ''}
+            ${event.light_call_time ? `<div><span class="font-semibold">CALL TIME:</span> <span class="text-lg font-bold">${formatTime(event.light_call_time)}</span></div>` : ''}
+          </div>
+        </div>
+
+        <!-- Stage Section -->
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-theater-masks mr-2"></i>Stage</h3>
+          <div class="space-y-3 text-sm">
+            ${event.stage_configuration ? `<div><span class="font-semibold">Configuration:</span> ${event.stage_configuration}</div>` : ''}
+            ${event.stage_props_furniture ? `<div><span class="font-semibold">Props:</span> ${event.stage_props_furniture}</div>` : ''}
+            ${event.stage_call_time ? `<div><span class="font-semibold">CALL TIME:</span> <span class="text-lg font-bold">${formatTime(event.stage_call_time)}</span></div>` : ''}
+            ${event.stage_special_instructions ? `<div><span class="font-semibold">Special Instructions:</span> ${event.stage_special_instructions}</div>` : ''}
+          </div>
+        </div>
+
+        <!-- Audio/Video Recording & Staffing -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6 border-t pt-6">
           <div>
-            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-users mr-2"></i>Crew Assignments</h3>
-            <div class="space-y-4">
-              ${(state.currentUser.role === 'sound_head' || state.currentUser.role === 'admin') ? `
-              <div>
-                <p class="font-semibold text-sm mb-2">Sound Crew:</p>
-                ${soundCrew.length > 0 ? `
-                  <ul class="list-disc list-inside text-sm space-y-1">
-                    ${soundCrew.map(c => `<li>${c.name}</li>`).join('')}
-                  </ul>
-                ` : '<p class="text-sm text-gray-500">Not assigned</p>'}
-                <button onclick="showSoundCrewAssignment(${event.id})" 
-                  class="mt-2 text-sm text-blue-600 hover:text-blue-800">
-                  <i class="fas fa-edit mr-1"></i> Assign Crew
-                </button>
-              </div>
-              ` : ''}
-              
-              ${(state.currentUser.role === 'technical_head' || state.currentUser.role === 'admin') ? `
-              <div>
-                <p class="font-semibold text-sm mb-2">Technical Officer:</p>
-                ${techOfficer ? `
-                  <p class="text-sm">${techOfficer.name}</p>
-                ` : '<p class="text-sm text-gray-500">Not assigned</p>'}
-                <button onclick="showTechnicalOfficerAssignment(${event.id})" 
-                  class="mt-2 text-sm text-blue-600 hover:text-blue-800">
-                  <i class="fas fa-edit mr-1"></i> Assign Officer
-                </button>
-              </div>
-              ` : ''}
-              
-              ${state.currentUser.role === 'vertical' ? `
-              <div>
-                <p class="font-semibold text-sm mb-2">Assigned Crew:</p>
-                ${soundCrew.length > 0 ? `
-                  <p class="text-sm">Sound Crew: ${soundCrew.map(c => c.name).join(', ')}</p>
-                ` : ''}
-                ${techOfficer ? `
-                  <p class="text-sm">Technical Officer: ${techOfficer.name}</p>
-                ` : '<p class="text-sm text-gray-500">No crew assigned yet</p>'}
-              </div>
-              ` : ''}
+            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-video mr-2"></i>Audio/Video Recording</h3>
+            <div class="space-y-2 text-sm">
+              ${event.audio_recording ? `<div>Audio: NCPA ✓</div>` : ''}
+              ${event.video_recording ? `<div>Video: NCPA ✓</div>` : ''}
+              ${event.cameras ? `<div>Cameras: ${event.cameras}</div>` : ''}
+            </div>
+          </div>
+          <div>
+            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-user-tie mr-2"></i>Staffing</h3>
+            <div class="space-y-2 text-sm">
+              ${event.ushers_required ? `<div>Ushers: ${event.ushers_required}</div>` : ''}
+              ${event.ushers_call_time ? `<div>Ushers Call: ${formatTime(event.ushers_call_time)}</div>` : ''}
+              ${event.photographer ? `<div>Photographer: ${event.photographer}</div>` : ''}
+              ${event.photographer_coverage ? `<div>Coverage: ${event.photographer_coverage}</div>` : ''}
             </div>
           </div>
         </div>
-        
-        ${event.sound_requirements || event.light_requirement || event.stage_configuration ? `
-          <div class="border-t pt-6 mb-6">
-            <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-wrench mr-2"></i>Technical Requirements</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-              ${event.sound_requirements ? `
-                <div>
-                  <p class="font-semibold text-sm mb-2">Sound:</p>
-                  <p class="text-sm text-gray-700">${event.sound_requirements}</p>
-                  ${event.sound_call_time ? `<p class="text-xs text-gray-500 mt-1">Call: ${formatTime(event.sound_call_time)}</p>` : ''}
-                </div>
-              ` : ''}
-              ${event.light_requirement ? `
-                <div>
-                  <p class="font-semibold text-sm mb-2">Lighting:</p>
-                  <p class="text-sm text-gray-700">${event.light_requirement}</p>
-                  ${event.light_setup_instructions ? `<p class="text-xs text-gray-500 mt-1">${event.light_setup_instructions}</p>` : ''}
-                </div>
-              ` : ''}
-              ${event.stage_configuration ? `
-                <div>
-                  <p class="font-semibold text-sm mb-2">Stage:</p>
-                  <p class="text-sm text-gray-700">${event.stage_configuration}</p>
-                </div>
-              ` : ''}
+
+        <!-- Facilities -->
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-building mr-2"></i>Facilities</h3>
+          <div class="space-y-2 text-sm">
+            ${event.green_rooms_required ? `<div><span class="font-semibold">Green Rooms:</span> ${event.green_rooms_required}</div>` : ''}
+            ${event.green_rooms_ready_time ? `<div><span class="font-semibold">Green Room to be opened by:</span> ${formatTime(event.green_rooms_ready_time)}</div>` : ''}
+            ${event.green_room_amenities ? `<div><span class="font-semibold">Amenities:</span> ${event.green_room_amenities}</div>` : ''}
+            ${event.foyer_requirements ? `<div><span class="font-semibold">Foyer:</span> ${event.foyer_requirements}</div>` : ''}
+          </div>
+        </div>
+
+        <!-- Catering -->
+        ${(event.catering_before_show || event.catering_interval || event.catering_backstage) ? `
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-utensils mr-2"></i>Catering</h3>
+          <div class="space-y-2 text-sm">
+            ${event.catering_before_show ? `<div>Before Show: ${event.catering_before_show}</div>` : ''}
+            ${event.catering_interval ? `<div>Interval: ${event.catering_interval}</div>` : ''}
+            ${event.catering_backstage ? `<div>Backstage: ${event.catering_backstage}</div>` : ''}
+          </div>
+        </div>
+        ` : ''}
+
+        <!-- Schedule & Logistics -->
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-clock mr-2"></i>Schedule & Logistics</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div class="space-y-2">
+              ${event.rehearsal_dates ? `<div><span class="font-semibold">Rehearsal Dates:</span> ${event.rehearsal_dates}</div>` : ''}
+              ${event.show_dates ? `<div><span class="font-semibold">Show Dates:</span> ${event.show_dates}</div>` : ''}
+              ${event.setup_start_time ? `<div><span class="font-semibold">Setup Start:</span> ${formatTime(event.setup_start_time)}</div>` : ''}
+              ${event.ac_start_time ? `<div><span class="font-semibold">AC Start:</span> ${formatTime(event.ac_start_time)}</div>` : ''}
+              ${event.ac_end_time ? `<div><span class="font-semibold">AC End:</span> ${formatTime(event.ac_end_time)}</div>` : ''}
+            </div>
+            <div class="space-y-2">
+              ${event.dismantling_duration_hours ? `<div><span class="font-semibold">Dismantling:</span> ${event.dismantling_duration_hours} hours</div>` : ''}
+              ${event.special_instructions ? `<div><span class="font-semibold">Special Instructions:</span> ${event.special_instructions}</div>` : ''}
             </div>
           </div>
-        ` : ''}
+        </div>
+
+        <!-- Crew Assignments -->
+        <div class="border-t pt-6 mb-6">
+          <h3 class="text-lg font-semibold mb-4 ncpa-blue"><i class="fas fa-users mr-2"></i>Crew Assignments</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            ${(state.currentUser.role === 'sound_head' || state.currentUser.role === 'admin') ? `
+            <div>
+              <p class="font-semibold text-sm mb-2">Sound Crew:</p>
+              ${soundCrew.length > 0 ? `
+                <ul class="list-disc list-inside text-sm space-y-1 mb-2">
+                  ${soundCrew.map(c => `<li>${c.name}</li>`).join('')}
+                </ul>
+              ` : '<p class="text-sm text-gray-500 mb-2">Not assigned</p>'}
+              <button onclick="showSoundCrewAssignment(${event.id})" 
+                class="text-sm text-blue-600 hover:text-blue-800">
+                <i class="fas fa-edit mr-1"></i> Assign Crew
+              </button>
+            </div>
+            ` : ''}
+            
+            ${(state.currentUser.role === 'technical_head' || state.currentUser.role === 'admin') ? `
+            <div>
+              <p class="font-semibold text-sm mb-2">Technical Officer:</p>
+              ${techOfficer ? `
+                <p class="text-sm mb-2">${techOfficer.name}</p>
+              ` : '<p class="text-sm text-gray-500 mb-2">Not assigned</p>'}
+              <button onclick="showTechnicalOfficerAssignment(${event.id})" 
+                class="text-sm text-blue-600 hover:text-blue-800">
+                <i class="fas fa-edit mr-1"></i> Assign Officer
+              </button>
+            </div>
+            ` : ''}
+            
+            ${state.currentUser.role === 'vertical' ? `
+            <div class="col-span-2">
+              <p class="font-semibold text-sm mb-2">Assigned Crew:</p>
+              <div class="space-y-1 text-sm">
+                ${soundCrew.length > 0 ? `
+                  <div>Sound Crew: ${soundCrew.map(c => c.name).join(', ')}</div>
+                ` : ''}
+                ${techOfficer ? `
+                  <div>Technical Officer: ${techOfficer.name}</div>
+                ` : ''}
+                ${!soundCrew.length && !techOfficer ? '<p class="text-gray-500">No crew assigned yet</p>' : ''}
+              </div>
+            </div>
+            ` : ''}
+          </div>
+        </div>
         
         ${event.attachments ? `
           <div class="border-t pt-6 mb-6">
@@ -1564,6 +1618,7 @@ async function viewEvent(eventId) {
   try {
     const result = await api.getEvent(eventId);
     state.currentEvent = result;
+    state.previousView = state.currentView;
     state.currentView = 'event-detail';
     renderApp();
   } catch (error) {
@@ -1748,7 +1803,6 @@ async function showSoundCrewAssignment(eventId) {
     
     try {
       await api.assignSoundCrew(eventId, crewIds);
-      alert('Sound crew assigned successfully!');
       closeModal();
       await viewEvent(eventId);
     } catch (error) {
@@ -1808,7 +1862,6 @@ async function showTechnicalOfficerAssignment(eventId) {
     
     try {
       await api.assignTechnicalOfficer(eventId, officerId);
-      alert('Technical officer assigned successfully!');
       closeModal();
       await viewEvent(eventId);
     } catch (error) {
@@ -1859,7 +1912,6 @@ function showAddSoundCrew() {
     
     try {
       await api.addSoundCrew(data);
-      alert('Sound crew member added successfully!');
       closeModal();
       await loadInitialData();
       navigateTo('crew-management');
@@ -1910,7 +1962,6 @@ function showAddTechnicalOfficer() {
     
     try {
       await api.addTechnicalOfficer(data);
-      alert('Technical officer added successfully!');
       closeModal();
       await loadInitialData();
       navigateTo('crew-management');
@@ -1928,7 +1979,6 @@ async function deleteSoundCrew(crewId) {
   try {
     // Call API to mark as inactive
     await axios.put(`/api/crew/sound/${crewId}`, { active: 0 });
-    alert('Sound crew member deleted successfully');
     await loadInitialData();
     navigateTo('crew-management');
   } catch (error) {
@@ -1944,7 +1994,6 @@ async function deleteTechnicalOfficer(officerId) {
   try {
     // Call API to mark as inactive
     await axios.put(`/api/crew/technical/${officerId}`, { active: 0 });
-    alert('Technical officer deleted successfully');
     await loadInitialData();
     navigateTo('crew-management');
   } catch (error) {
