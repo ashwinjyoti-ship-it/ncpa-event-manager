@@ -545,6 +545,9 @@ app.get('/', (c) => {
           .bg-card { background-color: var(--bg-card); }
           .text-primary { color: var(--text-primary); }
           .text-secondary { color: var(--text-secondary); }
+          /* Ensure bold fonts are actually bold */
+          .font-bold { font-weight: 700 !important; }
+          .font-semibold { font-weight: 600 !important; }
         </style>
     </head>
     <body class="bg-primary text-primary">

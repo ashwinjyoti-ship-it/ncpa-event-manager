@@ -449,10 +449,12 @@ function renderSidebar() {
           <i class="fas fa-plus mr-3"></i> New Event
         </button>
         
+        ${user.role !== 'vertical' ? `
         <button onclick="navigateTo('crew-management')" 
           class="w-full text-left px-4 py-3 rounded-lg ${currentView === 'crew-management' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
           <i class="fas fa-users mr-3"></i> Crew
         </button>
+        ` : ''}
       </nav>
       
       <!-- User Info & Logout -->
@@ -2197,6 +2199,21 @@ function toggleCalendarDropdown() {
   const submenu = document.getElementById('calendar-submenu');
   if (submenu) {
     submenu.classList.toggle('hidden');
+  }
+}
+
+async function logout() {
+  try {
+    await api.logout();
+    state.currentUser = null;
+    state.currentView = 'login';
+    renderApp();
+  } catch (error) {
+    console.error('Logout error:', error);
+    // Force logout even on error
+    state.currentUser = null;
+    state.currentView = 'login';
+    renderApp();
   }
 }
 
