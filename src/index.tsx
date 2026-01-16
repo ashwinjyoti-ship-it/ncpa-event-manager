@@ -529,7 +529,7 @@ app.get('/', (c) => {
             --bg-primary: #1A1F2E;
             --bg-secondary: #2A3142;
             --bg-card: #232936;
-            --text-primary: #E5E7EB;
+            --text-primary: #FFFFFF;
             --text-secondary: #9CA3AF;
             --accent-blue: #4A90E2;
             --accent-purple: #9333EA;
@@ -543,7 +543,7 @@ app.get('/', (c) => {
           .bg-primary { background-color: var(--bg-primary); }
           .bg-secondary { background-color: var(--bg-secondary); }
           .bg-card { background-color: var(--bg-card); }
-          .text-primary { color: var(--text-primary); }
+          .text-primary { color: var(--text-primary) !important; }
           .text-secondary { color: var(--text-secondary); }
           /* Ensure bold fonts are actually bold */
           .font-bold { font-weight: 700 !important; }
