@@ -62,7 +62,7 @@ app.get('/api/events', requireAuth, async (c) => {
   const user = c.get('user') as SessionUser;
   const db = c.env.DB;
   
-  const { status, vertical, venue, event_date } = c.req.query();
+  const { search, vertical, venue, event_date } = c.req.query();
   
   let query = 'SELECT * FROM events WHERE 1=1';
   const params: any[] = [];
@@ -78,11 +78,13 @@ app.get('/api/events', requireAuth, async (c) => {
     params.push('published');
   }
   
-  // Additional filters
-  if (status) {
-    query += ' AND status = ?';
-    params.push(status);
+  // Search by show name
+  if (search) {
+    query += ' AND event_title LIKE ?';
+    params.push(`%${search}%`);
   }
+  
+  // Additional filters
   if (vertical) {
     query += ' AND vertical = ?';
     params.push(vertical);
