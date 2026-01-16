@@ -444,10 +444,12 @@ function renderSidebar() {
           </div>
         </div>
         
+        ${user.role === 'admin' || user.role === 'vertical' ? `
         <button onclick="navigateTo('event-create')" 
           class="w-full text-left px-4 py-3 rounded-lg ${currentView === 'event-create' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
           <i class="fas fa-plus mr-3"></i> New Event
         </button>
+        ` : ''}
         
         ${user.role !== 'vertical' ? `
         <button onclick="navigateTo('crew-management')" 
@@ -646,9 +648,7 @@ function renderEventForm(isEdit) {
   const step = state.eventFormStep;
   
   return `
-    ${renderHeader()}
-    
-    <main class="container mx-auto px-4 py-8 max-w-4xl">
+    <main class="container mx-auto px-4 py-8 max-w-4xl bg-gray-50 min-h-screen">
       <div class="bg-white rounded-lg shadow-lg p-8">
         <h2 class="text-2xl font-bold ncpa-blue mb-6">
           ${isEdit ? 'Edit Event' : 'Create New Event'}
@@ -1583,9 +1583,7 @@ function renderCrewManagement() {
   const isAdmin = state.currentUser.role === 'admin';
   
   return `
-    ${renderHeader()}
-    
-    <main class="container mx-auto px-4 py-8 max-w-6xl">
+    <main class="container mx-auto px-4 py-8 max-w-6xl bg-gray-50 min-h-screen">
       <div class="bg-white rounded-lg shadow-lg p-8">
         <div class="flex justify-between items-center mb-6">
           <h2 class="text-2xl font-bold ncpa-blue">Crew Management</h2>
