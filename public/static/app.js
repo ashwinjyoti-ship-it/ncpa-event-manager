@@ -428,14 +428,9 @@ function renderDashboard() {
           
           ${Object.keys(state.activeFilters).length > 0 ? `
             <div class="mb-4 flex flex-wrap gap-2">
-              ${state.activeFilters.date_from ? `
+              ${state.activeFilters.event_date ? `
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                  From: ${formatDateDDMMYYYY(state.activeFilters.date_from)}
-                </span>
-              ` : ''}
-              ${state.activeFilters.date_to ? `
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                  To: ${formatDateDDMMYYYY(state.activeFilters.date_to)}
+                  Date: ${formatDateDDMMYYYY(state.activeFilters.event_date)}
                 </span>
               ` : ''}
               ${state.activeFilters.venue ? `
@@ -448,15 +443,18 @@ function renderDashboard() {
                   Vertical: ${state.activeFilters.vertical}
                 </span>
               ` : ''}
+              ${state.activeFilters.status ? `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+                  Status: ${state.activeFilters.status === 'published' ? 'Published' : 'Draft'}
+                </span>
+              ` : ''}
             </div>
           ` : ''}
           
           <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <input type="date" id="filter-date-from" 
-              value="${state.activeFilters.date_from || ''}" 
-              class="px-4 py-2 border rounded-lg">
-            <input type="date" id="filter-date-to" 
-              value="${state.activeFilters.date_to || ''}"
+            <input type="date" id="filter-event-date" 
+              placeholder="Event Date"
+              value="${state.activeFilters.event_date || ''}" 
               class="px-4 py-2 border rounded-lg">
             <select id="filter-venue" class="px-4 py-2 border rounded-lg">
               <option value="">All Venues</option>
@@ -465,6 +463,11 @@ function renderDashboard() {
             <select id="filter-vertical" class="px-4 py-2 border rounded-lg">
               <option value="">All Verticals</option>
               ${state.verticals.map(v => `<option value="${v}" ${state.activeFilters.vertical === v ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+            <select id="filter-status" class="px-4 py-2 border rounded-lg">
+              <option value="">All Shows</option>
+              <option value="published" ${state.activeFilters.status === 'published' ? 'selected' : ''}>Published Shows</option>
+              <option value="draft" ${state.activeFilters.status === 'draft' ? 'selected' : ''}>Draft Shows</option>
             </select>
             <button onclick="applyFilters()" class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
               Apply Filters
@@ -1957,16 +1960,16 @@ function closeModal() {
 // ==================== FILTERS ====================
 
 async function applyFilters() {
-  const dateFrom = document.getElementById('filter-date-from').value;
-  const dateTo = document.getElementById('filter-date-to').value;
+  const eventDate = document.getElementById('filter-event-date').value;
   const venue = document.getElementById('filter-venue').value;
   const vertical = document.getElementById('filter-vertical').value;
+  const status = document.getElementById('filter-status').value;
   
   const filters = {};
-  if (dateFrom) filters.date_from = dateFrom;
-  if (dateTo) filters.date_to = dateTo;
+  if (eventDate) filters.event_date = eventDate;
   if (venue) filters.venue = venue;
   if (vertical) filters.vertical = vertical;
+  if (status) filters.status = status;
   
   state.activeFilters = filters;
   await loadEvents(filters);

@@ -62,7 +62,7 @@ app.get('/api/events', requireAuth, async (c) => {
   const user = c.get('user') as SessionUser;
   const db = c.env.DB;
   
-  const { status, vertical, venue, date_from, date_to } = c.req.query();
+  const { status, vertical, venue, event_date } = c.req.query();
   
   let query = 'SELECT * FROM events WHERE 1=1';
   const params: any[] = [];
@@ -91,13 +91,9 @@ app.get('/api/events', requireAuth, async (c) => {
     query += ' AND venue_name = ?';
     params.push(venue);
   }
-  if (date_from) {
-    query += ' AND event_date >= ?';
-    params.push(date_from);
-  }
-  if (date_to) {
-    query += ' AND event_date <= ?';
-    params.push(date_to);
+  if (event_date) {
+    query += ' AND event_date = ?';
+    params.push(event_date);
   }
   
   query += ' ORDER BY event_date DESC, start_time DESC';
