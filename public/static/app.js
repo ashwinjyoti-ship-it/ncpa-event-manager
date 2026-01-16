@@ -9,6 +9,7 @@ const state = {
   verticals: [],
   venues: [],
   currentView: 'login',
+  previousView: null,
   currentEvent: null,
   eventFormData: {},
   eventFormStep: 1,
@@ -1163,8 +1164,8 @@ function renderEventDetail() {
     
     <main class="container mx-auto px-4 py-8 max-w-6xl">
       <div class="flex justify-between items-start mb-6">
-        <button onclick="navigateTo('dashboard')" class="text-blue-600 hover:text-blue-800">
-          <i class="fas fa-arrow-left mr-2"></i> Back to Dashboard
+        <button onclick="navigateTo('${state.previousView === 'calendar' ? 'calendar' : 'dashboard'}')" class="text-blue-600 hover:text-blue-800">
+          <i class="fas fa-arrow-left mr-2"></i> Back to ${state.previousView === 'calendar' ? 'Calendar' : 'Dashboard'}
         </button>
         ${canEdit ? `
           <button onclick="editEvent(${event.id})" class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
@@ -1550,6 +1551,7 @@ function attachCrewManagementHandlers() {
 // ==================== NAVIGATION FUNCTIONS ====================
 
 function navigateTo(view) {
+  state.previousView = state.currentView;
   state.currentView = view;
   if (view === 'event-create') {
     state.eventFormData = { vertical: state.currentUser.vertical_name };
