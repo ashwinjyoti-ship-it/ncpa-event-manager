@@ -1316,24 +1316,90 @@ function renderEventDetail() {
 }
 
 function renderCalendar() {
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  
+  // Get month name
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+  
+  // Get first day of month and number of days
+  const firstDay = new Date(currentYear, currentMonth, 1);
+  const lastDay = new Date(currentYear, currentMonth + 1, 0);
+  const daysInMonth = lastDay.getDate();
+  const startingDayOfWeek = firstDay.getDay();
+  
+  // Create calendar grid
+  let calendarHTML = '<div class="grid grid-cols-7 gap-2">';
+  
+  // Day headers
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  dayNames.forEach(day => {
+    calendarHTML += `<div class="text-center font-semibold p-2 bg-gray-100 rounded">${day}</div>`;
+  });
+  
+  // Empty cells for days before month starts
+  for (let i = 0; i < startingDayOfWeek; i++) {
+    calendarHTML += '<div class="p-2 min-h-[100px] border border-gray-200 rounded bg-gray-50"></div>';
+  }
+  
+  // Days of the month
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isToday = day === now.getDate() && currentMonth === now.getMonth() && currentYear === now.getFullYear();
+    
+    // Find events for this day
+    const dayEvents = state.events.filter(event => {
+      if (event.event_date === dateStr) return true;
+      
+      // Check if date falls within show_dates range
+      if (event.show_dates && event.show_dates.includes(' TO ')) {
+        const [startDate, endDate] = event.show_dates.split(' TO ').map(d => {
+          const [dd, mm, yyyy] = d.trim().split('-');
+          return `${yyyy}-${mm}-${dd}`;
+        });
+        return dateStr >= startDate && dateStr <= endDate;
+      }
+      
+      return false;
+    });
+    
+    calendarHTML += `
+      <div class="p-2 min-h-[100px] border ${isToday ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} rounded hover:bg-gray-50">
+        <div class="font-semibold ${isToday ? 'text-blue-600' : 'text-gray-700'} mb-1">${day}</div>
+        ${dayEvents.map(event => `
+          <div onclick="viewEvent(${event.id})" 
+            class="text-xs p-1 mb-1 rounded cursor-pointer ${
+              event.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+            } hover:opacity-80 truncate" 
+            title="${event.event_title}">
+            ${event.event_title.length > 15 ? event.event_title.substring(0, 15) + '...' : event.event_title}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  
+  calendarHTML += '</div>';
+  
   return `
     ${renderHeader()}
     
     <main class="container mx-auto px-4 py-8">
       <div class="bg-white rounded-lg shadow-lg p-8">
         <div class="flex justify-between items-center mb-6">
-          <h2 class="text-2xl font-bold ncpa-blue">Event Calendar</h2>
-          <div class="space-x-4">
-            <button onclick="changeCalendarView('month')" class="px-4 py-2 border rounded-lg">Month</button>
-            <button onclick="changeCalendarView('week')" class="px-4 py-2 border rounded-lg">Week</button>
-            <button onclick="changeCalendarView('day')" class="px-4 py-2 border rounded-lg">Day</button>
+          <h2 class="text-2xl font-bold ncpa-blue">${monthNames[currentMonth]} ${currentYear}</h2>
+          <div class="text-sm text-gray-600">
+            <span class="inline-block w-3 h-3 bg-green-100 rounded mr-1"></span> Published
+            <span class="inline-block w-3 h-3 bg-yellow-100 rounded ml-3 mr-1"></span> Draft
           </div>
         </div>
         
-        <div class="text-center py-12 text-gray-500">
-          <i class="fas fa-calendar-alt text-6xl mb-4 opacity-50"></i>
-          <p class="text-lg">Calendar view coming soon</p>
-          <p class="text-sm">Will display events in month/week/day views with drag-and-drop scheduling</p>
+        ${calendarHTML}
+        
+        <div class="mt-6 text-center text-sm text-gray-500">
+          <p>Click on any event to view details</p>
         </div>
       </div>
     </main>
@@ -1580,18 +1646,8 @@ function prevStep() {
 }
 
 async function saveEvent(status) {
-  // Collect all form data
-  const form = document.getElementById('event-form');
-  if (!form) {
-    alert('Form not found. Please try again.');
-    return;
-  }
-  
-  const formData = new FormData(form);
-  const data = {};
-  for (let [key, value] of formData.entries()) {
-    data[key] = value || null;
-  }
+  // Use state.eventFormData which has all steps' data
+  const data = { ...state.eventFormData };
   
   // Set status
   data.status = status;
@@ -1612,7 +1668,8 @@ async function saveEvent(status) {
     console.error('Validation failed:', { 
       title: data.event_title, 
       date: data.event_date, 
-      venue: data.venue_name 
+      venue: data.venue_name,
+      allData: data
     });
     return;
   }
