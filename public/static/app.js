@@ -286,76 +286,181 @@ function renderApp() {
     appDiv.innerHTML = renderLoginView();
     attachLoginHandlers();
   } else {
+    // Map 'calendar' to 'calendar-monthly' as default
+    if (state.currentView === 'calendar') {
+      state.currentView = 'calendar-monthly';
+    }
+    
+    const sidebar = renderSidebar();
+    let mainContent = '';
+    
     switch (state.currentView) {
       case 'dashboard':
-        appDiv.innerHTML = renderDashboard();
+        mainContent = renderDashboard();
+        break;
+      case 'event-create':
+        mainContent = renderEventForm(false);
+        break;
+      case 'event-edit':
+        mainContent = renderEventForm(true);
+        break;
+      case 'event-detail':
+        mainContent = renderEventDetail();
+        break;
+      case 'calendar-monthly':
+        mainContent = renderCalendar();
+        break;
+      case 'calendar-weekly':
+        mainContent = renderWeeklyPlanning();
+        break;
+      case 'crew-management':
+        mainContent = renderCrewManagement();
+        break;
+      default:
+        mainContent = renderDashboard();
+    }
+    
+    appDiv.innerHTML = `
+      ${sidebar}
+      <div class="ml-64">
+        ${mainContent}
+      </div>
+    `;
+    
+    // Attach handlers based on view
+    switch (state.currentView) {
+      case 'dashboard':
         attachDashboardHandlers();
         break;
       case 'event-create':
-        appDiv.innerHTML = renderEventForm(false);
-        attachEventFormHandlers();
-        break;
       case 'event-edit':
-        appDiv.innerHTML = renderEventForm(true);
         attachEventFormHandlers();
         break;
       case 'event-detail':
-        appDiv.innerHTML = renderEventDetail();
         attachEventDetailHandlers();
         break;
-      case 'calendar':
-        appDiv.innerHTML = renderCalendar();
+      case 'calendar-monthly':
+      case 'calendar-weekly':
         attachCalendarHandlers();
         break;
       case 'crew-management':
-        appDiv.innerHTML = renderCrewManagement();
         attachCrewManagementHandlers();
         break;
-      default:
-        appDiv.innerHTML = renderDashboard();
-        attachDashboardHandlers();
     }
   }
 }
 
 function renderLoginView() {
   return `
-    <div class="min-h-screen flex items-center justify-center ncpa-bg-blue">
-      <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+    <div class="min-h-screen flex items-center justify-center bg-primary">
+      <div class="bg-card p-8 rounded-lg shadow-xl w-full max-w-md">
         <div class="text-center mb-8">
-          <h1 class="text-3xl font-bold ncpa-blue mb-2">NCPA</h1>
-          <p class="text-gray-600">Event Management System</p>
+          <i class="fas fa-music text-4xl ncpa-blue mb-3"></i>
+          <h1 class="text-3xl font-bold text-primary mb-2">NCPA</h1>
+          <p class="text-secondary">Technical Operations</p>
+          <p class="text-sm text-secondary mt-2">Sign In</p>
         </div>
         
         <form id="login-form" class="space-y-6">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
-            <input type="email" id="login-email" required
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="your-email@ncpa.com">
+            <label class="block text-sm font-medium text-secondary mb-2">Username</label>
+            <div class="relative">
+              <i class="fas fa-user absolute left-3 top-3 text-secondary"></i>
+              <input type="email" id="login-email" required
+                class="w-full pl-10 pr-4 py-2 bg-secondary border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-primary"
+                placeholder="Enter your username">
+            </div>
           </div>
           
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
-            <input type="password" id="login-password" required
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="••••••••">
+            <label class="block text-sm font-medium text-secondary mb-2">Password</label>
+            <div class="relative">
+              <i class="fas fa-lock absolute left-3 top-3 text-secondary"></i>
+              <input type="password" id="login-password" required
+                class="w-full pl-10 pr-4 py-2 bg-secondary border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-primary"
+                placeholder="Enter your password">
+              <button type="button" class="absolute right-3 top-3 text-secondary hover:text-primary">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
           </div>
           
-          <div id="login-error" class="hidden text-red-600 text-sm"></div>
+          <div id="login-error" class="hidden text-red-400 text-sm"></div>
           
           <button type="submit" 
-            class="w-full ncpa-bg-blue text-white py-3 rounded-lg font-semibold hover:bg-blue-900 transition">
+            class="w-full ncpa-bg-blue text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition">
             Login
           </button>
         </form>
         
-        <div class="mt-6 text-sm text-gray-600">
-          <p class="font-semibold mb-2">Demo Accounts:</p>
-          <p>Vertical: <code class="bg-gray-100 px-2 py-1 rounded">vertical-indianmusic@ncpa.com</code></p>
-          <p>Sound Head: <code class="bg-gray-100 px-2 py-1 rounded">soundhead@ncpa.com</code></p>
-          <p>Password: <code class="bg-gray-100 px-2 py-1 rounded">password123</code></p>
+        <div class="mt-6 text-xs text-secondary text-center">
+          <p>Forgot Password?</p>
         </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSidebar() {
+  const user = state.currentUser;
+  const currentView = state.currentView;
+  
+  return `
+    <div class="w-64 bg-secondary h-screen fixed left-0 top-0 flex flex-col z-50">
+      <!-- Logo -->
+      <div class="p-6 border-b border-gray-700">
+        <div class="flex items-center gap-3">
+          <i class="fas fa-music text-2xl ncpa-blue"></i>
+          <div>
+            <h1 class="text-lg font-bold text-primary">NCPA</h1>
+            <p class="text-xs text-secondary">Technical Operations</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Navigation -->
+      <nav class="flex-1 px-4 py-6 space-y-2">
+        <button onclick="navigateTo('dashboard')" 
+          class="w-full text-left px-4 py-3 rounded-lg ${currentView === 'dashboard' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
+          <i class="fas fa-home mr-3"></i> Dashboard
+        </button>
+        
+        <!-- Calendar with dropdown -->
+        <div class="relative">
+          <button onclick="toggleCalendarDropdown()" 
+            class="w-full text-left px-4 py-3 rounded-lg ${currentView === 'calendar' || currentView === 'calendar-monthly' || currentView === 'calendar-weekly' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition flex items-center justify-between">
+            <span><i class="fas fa-calendar mr-3"></i> Calendar</span>
+            <i class="fas fa-chevron-down text-xs"></i>
+          </button>
+          <div id="calendar-submenu" class="hidden ml-4 mt-2 space-y-1">
+            <button onclick="navigateTo('calendar-monthly')" 
+              class="w-full text-left px-4 py-2 rounded-lg text-sm ${currentView === 'calendar-monthly' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
+              Monthly
+            </button>
+            <button onclick="navigateTo('calendar-weekly')" 
+              class="w-full text-left px-4 py-2 rounded-lg text-sm ${currentView === 'calendar-weekly' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
+              Weekly
+            </button>
+          </div>
+        </div>
+        
+        <button onclick="navigateTo('event-create')" 
+          class="w-full text-left px-4 py-3 rounded-lg ${currentView === 'event-create' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
+          <i class="fas fa-plus mr-3"></i> New Event
+        </button>
+        
+        <button onclick="navigateTo('crew-management')" 
+          class="w-full text-left px-4 py-3 rounded-lg ${currentView === 'crew-management' ? 'bg-card text-primary' : 'text-secondary hover:bg-card hover:text-primary'} transition">
+          <i class="fas fa-users mr-3"></i> Crew
+        </button>
+      </nav>
+      
+      <!-- User Info & Logout -->
+      <div class="p-4 border-t border-gray-700">
+        <div class="text-sm text-secondary mb-2">${user.full_name}</div>
+        <button onclick="logout()" class="w-full text-left px-4 py-2 rounded-lg text-secondary hover:bg-card hover:text-primary transition">
+          <i class="fas fa-sign-out-alt mr-3"></i> Logout
+        </button>
       </div>
     </div>
   `;
@@ -1393,12 +1498,12 @@ function renderCalendar() {
   // Day headers
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   dayNames.forEach(day => {
-    calendarHTML += `<div class="text-center font-semibold p-2 bg-gray-100 rounded">${day}</div>`;
+    calendarHTML += `<div class="text-center font-semibold p-2 bg-secondary text-secondary rounded">${day}</div>`;
   });
   
   // Empty cells for days before month starts
   for (let i = 0; i < startingDayOfWeek; i++) {
-    calendarHTML += '<div class="p-2 min-h-[100px] border border-gray-200 rounded bg-gray-50"></div>';
+    calendarHTML += '<div class="p-2 min-h-[100px] border border-gray-700 rounded bg-secondary"></div>';
   }
   
   // Days of the month
@@ -1423,12 +1528,12 @@ function renderCalendar() {
     });
     
     calendarHTML += `
-      <div class="p-2 min-h-[100px] border ${isToday ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} rounded hover:bg-gray-50">
-        <div class="font-semibold ${isToday ? 'text-blue-600' : 'text-gray-700'} mb-1">${day}</div>
+      <div class="p-2 min-h-[100px] border ${isToday ? 'border-blue-500 bg-blue-950' : 'border-gray-700'} rounded hover:bg-card">
+        <div class="font-semibold ${isToday ? 'text-blue-400' : 'text-secondary'} mb-1">${day}</div>
         ${dayEvents.map(event => `
           <div onclick="viewEvent(${event.id})" 
             class="text-xs p-1 mb-1 rounded cursor-pointer ${
-              event.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+              event.status === 'published' ? 'bg-green-900 text-green-300' : 'bg-yellow-900 text-yellow-300'
             } hover:opacity-80 truncate" 
             title="${event.event_title}">
             ${event.event_title.length > 15 ? event.event_title.substring(0, 15) + '...' : event.event_title}
@@ -1441,23 +1546,32 @@ function renderCalendar() {
   calendarHTML += '</div>';
   
   return `
-    ${renderHeader()}
-    
-    <main class="container mx-auto px-4 py-8">
-      <div class="bg-white rounded-lg shadow-lg p-8">
+    <main class="p-8">
+      <div class="bg-card rounded-lg shadow-lg p-8">
         <div class="flex justify-between items-center mb-6">
-          <h2 class="text-2xl font-bold ncpa-blue">${monthNames[currentMonth]} ${currentYear}</h2>
-          <div class="text-sm text-gray-600">
-            <span class="inline-block w-3 h-3 bg-green-100 rounded mr-1"></span> Published
-            <span class="inline-block w-3 h-3 bg-yellow-100 rounded ml-3 mr-1"></span> Draft
+          <h2 class="text-2xl font-bold text-primary">${monthNames[currentMonth]} ${currentYear}</h2>
+          <div class="text-sm text-secondary">
+            <span class="inline-block w-3 h-3 bg-green-900 rounded mr-1"></span> Published
+            <span class="inline-block w-3 h-3 bg-yellow-900 rounded ml-3 mr-1"></span> Draft
           </div>
         </div>
         
         ${calendarHTML}
         
-        <div class="mt-6 text-center text-sm text-gray-500">
+        <div class="mt-6 text-center text-sm text-secondary">
           <p>Click on any event to view details</p>
         </div>
+      </div>
+    </main>
+  `;
+}
+
+function renderWeeklyPlanning() {
+  return `
+    <main class="p-8">
+      <div class="bg-card rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold text-primary mb-4">Weekly Planning</h2>
+        <p class="text-secondary">Coming in Part 3...</p>
       </div>
     </main>
   `;
@@ -2078,6 +2192,13 @@ async function loadEvents(filters = {}) {
 }
 
 // ==================== INITIALIZATION ====================
+
+function toggleCalendarDropdown() {
+  const submenu = document.getElementById('calendar-submenu');
+  if (submenu) {
+    submenu.classList.toggle('hidden');
+  }
+}
 
 async function init() {
   try {

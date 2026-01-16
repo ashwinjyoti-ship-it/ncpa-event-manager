@@ -524,13 +524,30 @@ app.get('/', (c) => {
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
         <style>
           body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-          .ncpa-blue { color: #003366; }
-          .ncpa-bg-blue { background-color: #003366; }
+          /* Dark Theme Colors */
+          :root {
+            --bg-primary: #1A1F2E;
+            --bg-secondary: #2A3142;
+            --bg-card: #232936;
+            --text-primary: #E5E7EB;
+            --text-secondary: #9CA3AF;
+            --accent-blue: #4A90E2;
+            --accent-purple: #9333EA;
+            --accent-orange: #F97316;
+            --accent-green: #10B981;
+          }
+          .ncpa-blue { color: var(--accent-blue); }
+          .ncpa-bg-blue { background-color: var(--accent-blue); }
           .ncpa-gold { color: #D4AF37; }
           .ncpa-bg-gold { background-color: #D4AF37; }
+          .bg-primary { background-color: var(--bg-primary); }
+          .bg-secondary { background-color: var(--bg-secondary); }
+          .bg-card { background-color: var(--bg-card); }
+          .text-primary { color: var(--text-primary); }
+          .text-secondary { color: var(--text-secondary); }
         </style>
     </head>
-    <body class="bg-gray-50">
+    <body class="bg-primary text-primary">
         <div id="app"></div>
         
         <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
