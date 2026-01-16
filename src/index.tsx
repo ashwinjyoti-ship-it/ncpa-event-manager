@@ -502,7 +502,7 @@ app.get('/api/master/verticals', async (c) => {
 // Get venues
 app.get('/api/master/venues', async (c) => {
   const venues = [
-    'JBT', 'TATA', 'TET', 'LT', 'GDT', 'SVR', 'TATA GRD', 'OAP',
+    'JBT', 'JBT BOX', 'TATA', 'TET', 'LT', 'GDT', 'SVR', 'TATA GRD', 'OAP',
     'TATA Foyer', 'JBT Foyer', 'JBT Museum', 'WEST 1',
     'Elev Block', 'TET Foyer', 'TET GRD', 'SNK GARD'
   ];
