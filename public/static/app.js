@@ -142,6 +142,41 @@ function calculateDuration(startTime, endTime) {
   return (endHour * 60 + endMin) - (startHour * 60 + startMin);
 }
 
+// ==================== DASHBOARD HELPER FUNCTIONS ====================
+function getTodayDateString() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getUpcomingDates(days = 5) {
+  const dates = [];
+  const today = new Date();
+  for (let i = 1; i <= days; i++) {
+    const date = new Date(today);
+    date.setDate(today.getDate() + i);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    dates.push(`${year}-${month}-${day}`);
+  }
+  return dates;
+}
+
+function isToday(dateString) {
+  return dateString === getTodayDateString();
+}
+
+function isTodayOrSetupToday(event) {
+  const today = getTodayDateString();
+  // Check if event date is today
+  if (event.event_date === today) return true;
+  // Check if any call time date is today (for multi-day events with setup)
+  if (event.setup_dates && event.setup_dates.includes(today)) return true;
+  return false;
+}
 
 function autoCalculateDuration() {
   const startTime = document.querySelector('input[name="start_time"]')?.value;
@@ -516,98 +551,317 @@ function renderDashboard() {
   const draftEvents = state.events.filter(isDraft);
   const publishedEvents = state.events.filter(isPublished);
   
+  // Get today's date
+  const today = getTodayDateString();
+  
+  // Filter today's events (including setup/rehearsal today)
+  const todaysEvents = state.events.filter(event => {
+    if (event.event_date === today) return true;
+    // Check if event spans multiple days and today is within range
+    if (event.show_end_date) {
+      const eventStart = new Date(event.event_date);
+      const eventEnd = new Date(event.show_end_date);
+      const todayDate = new Date(today);
+      return todayDate >= eventStart && todayDate <= eventEnd;
+    }
+    return false;
+  });
+  
+  // Get upcoming events (next 5 days)
+  const upcomingDates = getUpcomingDates(5);
+  const upcomingEvents = state.events.filter(event => 
+    upcomingDates.includes(event.event_date) && event.status === 'published'
+  );
+  
+  // Events with call times today (for timeline)
+  const callTimeEvents = todaysEvents.filter(event => 
+    event.sound_call_time || event.light_call_time || event.stage_call_time
+  );
+  
   return `
     ${renderHeader()}
     
-    <main class="container mx-auto px-4 py-8">
-      <div class="mb-8">
-        <h2 class="text-3xl font-bold ncpa-blue mb-4">
-          ${user.role === 'vertical' ? `${user.vertical_name} Dashboard` : 'Technical Dashboard'}
-        </h2>
+    <!-- Dark Theme Dashboard -->
+    <main class="bg-primary min-h-screen">
+      <div class="container mx-auto px-4 py-8">
         
-        <!-- Filters -->
-        <div class="bg-white p-6 rounded-lg shadow mb-6">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="text-xl font-bold text-gray-800">Filters</h3>
-            ${Object.keys(state.activeFilters).length > 0 ? `
-              <button onclick="clearFilters()" class="text-sm text-red-600 hover:text-red-800">
-                <i class="fas fa-times mr-1"></i>Clear All Filters
-              </button>
-            ` : ''}
-          </div>
-          
-          ${Object.keys(state.activeFilters).length > 0 ? `
-            <div class="mb-4 flex flex-wrap gap-2">
-              ${state.activeFilters.event_date ? `
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                  Date: ${formatDateDDMMYYYY(state.activeFilters.event_date)}
-                </span>
-              ` : ''}
-              ${state.activeFilters.venue ? `
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                  Venue: ${state.activeFilters.venue}
-                </span>
-              ` : ''}
-              ${state.activeFilters.vertical ? `
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                  Vertical: ${state.activeFilters.vertical}
-                </span>
-              ` : ''}
-              ${state.activeFilters.search ? `
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
-                  Show: "${state.activeFilters.search}"
-                </span>
-              ` : ''}
-            </div>
-          ` : ''}
-          
-          <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <input type="text" id="filter-search" 
-              placeholder="Search show name..."
-              value="${state.activeFilters.search || ''}" 
-              class="px-4 py-2 border rounded-lg">
-            <input type="date" id="filter-event-date" 
-              placeholder="Event Date"
-              value="${state.activeFilters.event_date || ''}" 
-              class="px-4 py-2 border rounded-lg">
-            <select id="filter-venue" class="px-4 py-2 border rounded-lg">
-              <option value="">All Venues</option>
-              ${state.venues.map(v => `<option value="${v}" ${state.activeFilters.venue === v ? 'selected' : ''}>${v}</option>`).join('')}
-            </select>
-            <select id="filter-vertical" class="px-4 py-2 border rounded-lg">
-              <option value="">All Verticals</option>
-              ${state.verticals.map(v => `<option value="${v}" ${state.activeFilters.vertical === v ? 'selected' : ''}>${v}</option>`).join('')}
-            </select>
-            <button onclick="applyFilters()" class="ncpa-bg-blue text-white px-6 py-2 rounded-lg hover:bg-blue-900">
-              Apply Filters
-            </button>
-          </div>
-        </div>
-      </div>
-      
-      ${user.role === 'vertical' && draftEvents.length > 0 ? `
+        <!-- Dashboard Header -->
         <div class="mb-8">
-          <h3 class="text-xl font-semibold mb-4"><i class="fas fa-file-alt mr-2"></i>Draft Events</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            ${draftEvents.map(event => renderEventCard(event)).join('')}
+          <h1 class="text-3xl font-bold text-primary mb-2">
+            ${user.role === 'vertical' ? `${user.vertical_name} Dashboard` : 'Technical Dashboard'}
+          </h1>
+          <p class="text-secondary">
+            ${new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          </p>
+        </div>
+        
+        ${callTimeEvents.length > 0 ? `
+        <!-- Call Times Timeline -->
+        <div class="bg-card p-6 rounded-lg shadow-lg mb-8">
+          <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+            <i class="fas fa-clock mr-3" style="color: var(--accent-blue);"></i>
+            Today's Call Times
+          </h2>
+          <div class="relative">
+            <div class="flex items-center space-x-4 overflow-x-auto pb-4">
+              ${callTimeEvents.map(event => renderCallTimeCard(event)).join('')}
+            </div>
           </div>
         </div>
-      ` : ''}
-      
-      <div>
-        <h3 class="text-xl font-semibold mb-4"><i class="fas fa-calendar-check mr-2"></i>Published Events</h3>
-        ${publishedEvents.length === 0 ? `
-          <div class="bg-white p-12 rounded-lg shadow text-center text-gray-500">
-            <i class="fas fa-calendar-times text-6xl mb-4 opacity-50"></i>
-            <p class="text-lg">No published events found</p>
+        ` : ''}
+        
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          <!-- Left Column: Today's Events + Filters -->
+          <div class="lg:col-span-2 space-y-8">
+            
+            <!-- Filters -->
+            <div class="bg-card p-6 rounded-lg shadow-lg">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-primary">Filters</h3>
+                ${Object.keys(state.activeFilters).length > 0 ? `
+                  <button onclick="clearFilters()" class="text-sm hover:underline" style="color: var(--accent-orange);">
+                    <i class="fas fa-times mr-1"></i>Clear All
+                  </button>
+                ` : ''}
+              </div>
+              
+              ${Object.keys(state.activeFilters).length > 0 ? `
+                <div class="mb-4 flex flex-wrap gap-2">
+                  ${state.activeFilters.event_date ? `
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs bg-secondary text-primary">
+                      Date: ${formatDateDDMMYYYY(state.activeFilters.event_date)}
+                    </span>
+                  ` : ''}
+                  ${state.activeFilters.venue ? `
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs bg-secondary text-primary">
+                      Venue: ${state.activeFilters.venue}
+                    </span>
+                  ` : ''}
+                  ${state.activeFilters.vertical ? `
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs bg-secondary text-primary">
+                      Vertical: ${state.activeFilters.vertical}
+                    </span>
+                  ` : ''}
+                  ${state.activeFilters.search ? `
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs bg-secondary text-primary">
+                      "${state.activeFilters.search}"
+                    </span>
+                  ` : ''}
+                </div>
+              ` : ''}
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input type="text" id="filter-search" 
+                  placeholder="Search show name..."
+                  value="${state.activeFilters.search || ''}" 
+                  class="px-4 py-2 bg-secondary text-primary border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <input type="date" id="filter-event-date" 
+                  value="${state.activeFilters.event_date || ''}" 
+                  class="px-4 py-2 bg-secondary text-primary border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <select id="filter-venue" class="px-4 py-2 bg-secondary text-primary border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <option value="">All Venues</option>
+                  ${state.venues.map(v => `<option value="${v}" ${state.activeFilters.venue === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+                <select id="filter-vertical" class="px-4 py-2 bg-secondary text-primary border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <option value="">All Verticals</option>
+                  ${state.verticals.map(v => `<option value="${v}" ${state.activeFilters.vertical === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+              <button onclick="applyFilters()" class="mt-3 w-full px-6 py-2 rounded-lg text-white font-medium hover:opacity-90" style="background-color: var(--accent-blue);">
+                Apply Filters
+              </button>
+            </div>
+            
+            <!-- Today's Events -->
+            <div class="bg-card p-6 rounded-lg shadow-lg">
+              <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+                <i class="fas fa-calendar-day mr-3" style="color: var(--accent-green);"></i>
+                Today's Events
+              </h2>
+              ${todaysEvents.length === 0 ? `
+                <div class="text-center py-12 text-secondary">
+                  <i class="fas fa-calendar-times text-5xl mb-3 opacity-50"></i>
+                  <p>No events scheduled for today</p>
+                </div>
+              ` : `
+                <div class="space-y-4">
+                  ${todaysEvents.map(event => renderTodayEventCard(event)).join('')}
+                </div>
+              `}
+            </div>
+            
+            ${user.role === 'vertical' && draftEvents.length > 0 ? `
+            <!-- Draft Events -->
+            <div class="bg-card p-6 rounded-lg shadow-lg">
+              <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+                <i class="fas fa-file-alt mr-3" style="color: var(--accent-orange);"></i>
+                Draft Events
+              </h2>
+              <div class="grid grid-cols-1 gap-4">
+                ${draftEvents.map(event => renderDashboardEventCard(event)).join('')}
+              </div>
+            </div>
+            ` : ''}
+            
+            <!-- Published Events -->
+            <div class="bg-card p-6 rounded-lg shadow-lg">
+              <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+                <i class="fas fa-calendar-check mr-3" style="color: var(--accent-purple);"></i>
+                Published Events
+              </h2>
+              ${publishedEvents.length === 0 ? `
+                <div class="text-center py-12 text-secondary">
+                  <i class="fas fa-calendar-times text-5xl mb-3 opacity-50"></i>
+                  <p>No published events found</p>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 gap-4">
+                  ${publishedEvents.map(event => renderDashboardEventCard(event)).join('')}
+                </div>
+              `}
+            </div>
           </div>
-        ` : `
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            ${publishedEvents.map(event => renderEventCard(event)).join('')}
+          
+          <!-- Right Sidebar: Upcoming Events -->
+          <div class="lg:col-span-1">
+            <div class="bg-card p-6 rounded-lg shadow-lg sticky top-8">
+              <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+                <i class="fas fa-calendar-alt mr-3" style="color: var(--accent-blue);"></i>
+                Next 5 Days
+              </h2>
+              ${upcomingEvents.length === 0 ? `
+                <div class="text-center py-8 text-secondary">
+                  <i class="fas fa-calendar-times text-4xl mb-2 opacity-50"></i>
+                  <p class="text-sm">No upcoming events</p>
+                </div>
+              ` : `
+                <div class="space-y-3 max-h-[600px] overflow-y-auto">
+                  ${upcomingEvents.map(event => renderUpcomingEventCard(event)).join('')}
+                </div>
+              `}
+            </div>
           </div>
-        `}
+        </div>
       </div>
     </main>
+  `;
+}
+
+// ==================== DASHBOARD CARD COMPONENTS ====================
+
+function renderCallTimeCard(event) {
+  const callTimes = [];
+  if (event.sound_call_time) callTimes.push({ type: 'Sound', time: event.sound_call_time, icon: 'volume-up', color: 'var(--accent-blue)' });
+  if (event.light_call_time) callTimes.push({ type: 'Light', time: event.light_call_time, icon: 'lightbulb', color: 'var(--accent-orange)' });
+  if (event.stage_call_time) callTimes.push({ type: 'Stage', time: event.stage_call_time, icon: 'theater-masks', color: 'var(--accent-purple)' });
+  
+  return `
+    <div class="bg-secondary p-4 rounded-lg min-w-[280px] border border-gray-700 hover:border-blue-500 transition cursor-pointer" onclick="viewEvent(${event.id})">
+      <div class="text-primary font-semibold mb-2 truncate">${event.event_title}</div>
+      <div class="text-xs text-secondary mb-3">
+        <i class="fas fa-map-marker-alt mr-1"></i>${event.venue_name}
+      </div>
+      <div class="space-y-2">
+        ${callTimes.map(ct => `
+          <div class="flex items-center text-sm">
+            <i class="fas fa-${ct.icon} mr-2" style="color: ${ct.color};"></i>
+            <span class="text-secondary">${ct.type}:</span>
+            <span class="text-primary ml-auto font-medium">${formatTime(ct.time)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderTodayEventCard(event) {
+  const statusColor = event.status === 'draft' ? 'var(--accent-orange)' : 'var(--accent-green)';
+  const statusText = event.status === 'draft' ? 'Draft' : 'Published';
+  
+  return `
+    <div class="bg-secondary p-4 rounded-lg border border-gray-700 hover:border-blue-500 transition cursor-pointer" onclick="viewEvent(${event.id})">
+      <div class="flex justify-between items-start mb-3">
+        <div class="flex-1">
+          <h3 class="text-primary font-semibold mb-1">${event.event_title}</h3>
+          <div class="text-xs text-secondary">${event.record_id}</div>
+        </div>
+        <span class="px-2 py-1 rounded text-xs font-medium" style="background-color: ${statusColor}20; color: ${statusColor};">
+          ${statusText}
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-clock mr-2" style="color: var(--accent-blue);"></i>
+          ${formatTime(event.start_time)}
+        </div>
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-map-marker-alt mr-2" style="color: var(--accent-orange);"></i>
+          ${event.venue_name}
+        </div>
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-tag mr-2" style="color: var(--accent-purple);"></i>
+          ${event.vertical}
+        </div>
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-hourglass-half mr-2" style="color: var(--accent-green);"></i>
+          ${event.event_duration_minutes || 0} min
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDashboardEventCard(event) {
+  const statusColor = event.status === 'draft' ? 'var(--accent-orange)' : 'var(--accent-green)';
+  const statusText = event.status === 'draft' ? 'Draft' : 'Published';
+  
+  return `
+    <div class="bg-secondary p-4 rounded-lg border border-gray-700 hover:border-blue-500 transition cursor-pointer" onclick="viewEvent(${event.id})">
+      <div class="flex justify-between items-start mb-2">
+        <div class="flex-1">
+          <h3 class="text-primary font-semibold">${event.event_title}</h3>
+          <div class="text-xs text-secondary mt-1">${event.record_id}</div>
+        </div>
+        <span class="px-2 py-1 rounded text-xs font-medium ml-2" style="background-color: ${statusColor}20; color: ${statusColor};">
+          ${statusText}
+        </span>
+      </div>
+      <div class="mt-3 space-y-2 text-sm">
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-calendar mr-2" style="color: var(--accent-blue);"></i>
+          ${formatDate(event.event_date)} (${event.week_day})
+        </div>
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-map-marker-alt mr-2" style="color: var(--accent-orange);"></i>
+          ${event.venue_name}
+        </div>
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-clock mr-2" style="color: var(--accent-green);"></i>
+          ${formatTime(event.start_time)} - ${formatTime(event.end_time)}
+        </div>
+        <div class="flex items-center text-secondary">
+          <i class="fas fa-tag mr-2" style="color: var(--accent-purple);"></i>
+          ${event.vertical}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderUpcomingEventCard(event) {
+  return `
+    <div class="bg-secondary p-3 rounded-lg border border-gray-700 hover:border-blue-500 transition cursor-pointer" onclick="viewEvent(${event.id})">
+      <div class="text-xs mb-2" style="color: var(--accent-blue);">
+        ${formatDate(event.event_date)} (${event.week_day})
+      </div>
+      <h4 class="text-primary font-medium text-sm mb-2">${event.event_title}</h4>
+      <div class="flex items-center justify-between text-xs text-secondary">
+        <span><i class="fas fa-map-marker-alt mr-1"></i>${event.venue_name}</span>
+        <span><i class="fas fa-clock mr-1"></i>${formatTime(event.start_time)}</span>
+      </div>
+    </div>
   `;
 }
 
