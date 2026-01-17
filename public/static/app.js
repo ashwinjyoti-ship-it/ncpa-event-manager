@@ -528,7 +528,7 @@ function renderDashboard() {
         <!-- Filters -->
         <div class="bg-white p-6 rounded-lg shadow mb-6">
           <div class="flex justify-between items-center mb-4">
-            <h3 class="font-semibold">Filters</h3>
+            <h3 class="text-xl font-bold text-gray-800">Filters</h3>
             ${Object.keys(state.activeFilters).length > 0 ? `
               <button onclick="clearFilters()" class="text-sm text-red-600 hover:text-red-800">
                 <i class="fas fa-times mr-1"></i>Clear All Filters
@@ -749,7 +749,7 @@ function renderEventForm(isEdit) {
 function renderEventFormStep1(formData) {
   return `
     <div class="space-y-6">
-      <h3 class="text-lg font-semibold border-b pb-2">Basic Event Information</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Basic Event Information</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -772,7 +772,7 @@ function renderEventFormStep1(formData) {
           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>${formData.event_description || ''}</textarea>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Multi-Day Event Settings</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Multi-Day Event Settings</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
@@ -797,7 +797,7 @@ function renderEventFormStep1(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Venue & Timing</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Venue & Timing</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -830,7 +830,7 @@ function renderEventFormStep1(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Event Categorization</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Event Categorization</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -879,7 +879,7 @@ function renderEventFormStep1(formData) {
 function renderEventFormStep2(formData) {
   return `
     <div class="space-y-6">
-      <h3 class="text-lg font-semibold border-b pb-2">Sound Requirements</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Sound Requirements</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="md:col-span-3">
@@ -901,7 +901,7 @@ function renderEventFormStep2(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Lighting Requirements</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Lighting Requirements</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
@@ -928,7 +928,7 @@ function renderEventFormStep2(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Stage Requirements</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Stage Requirements</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="md:col-span-2">
@@ -956,7 +956,7 @@ function renderEventFormStep2(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Attachments</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Attachments</h3>
       <p class="text-sm text-gray-600 mb-4">Upload up to 5 files (PDF, Word, Excel, Images - Max 10MB each)</p>
       
       <div id="attachments-container" class="space-y-4">
@@ -1001,7 +1001,7 @@ function renderEventFormStep2(formData) {
 function renderEventFormStep3(formData) {
   return `
     <div class="space-y-6">
-      <h3 class="text-lg font-semibold border-b pb-2">Schedule & Logistics</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Schedule & Logistics</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div>
@@ -1029,7 +1029,7 @@ function renderEventFormStep3(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Facilities</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Facilities</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -1061,7 +1061,7 @@ function renderEventFormStep3(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Staffing</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Staffing</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
@@ -1105,7 +1105,7 @@ function renderEventFormStep3(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Recording</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Recording</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
@@ -1135,7 +1135,7 @@ function renderEventFormStep3(formData) {
 function renderEventFormStep4(formData) {
   return `
     <div class="space-y-6">
-      <h3 class="text-lg font-semibold border-b pb-2">Catering</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Catering</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -1183,7 +1183,7 @@ function renderEventFormStep4(formData) {
         
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Logistics</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Logistics</h3>
       
       <div class="space-y-4">
         <div>
@@ -1211,7 +1211,7 @@ function renderEventFormStep4(formData) {
         </div>
       </div>
       
-      <h3 class="text-lg font-semibold border-b pb-2 pt-4">Special Equipment</h3>
+      <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 pt-4">Special Equipment</h3>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -1601,7 +1601,7 @@ function renderCrewManagement() {
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div>
-            <h3 class="text-lg font-semibold mb-4"><i class="fas fa-volume-up mr-2"></i>Sound Crew</h3>
+            <h3 class="text-lg font-semibold text-gray-800 mb-4"><i class="fas fa-volume-up mr-2"></i>Sound Crew</h3>
             ${state.soundCrew.length > 0 ? `
               <div class="space-y-2 mb-4">
                 ${state.soundCrew.map(crew => `
@@ -1629,7 +1629,7 @@ function renderCrewManagement() {
           </div>
           
           <div>
-            <h3 class="text-lg font-semibold mb-4"><i class="fas fa-user-tie mr-2"></i>Technical Officers</h3>
+            <h3 class="text-lg font-semibold text-gray-800 mb-4"><i class="fas fa-user-tie mr-2"></i>Technical Officers</h3>
             ${state.technicalOfficers.length > 0 ? `
               <div class="space-y-2 mb-4">
                 ${state.technicalOfficers.map(officer => `
