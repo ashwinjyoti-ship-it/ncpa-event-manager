@@ -88,7 +88,7 @@
 - **Features:**
   - Sound Head can view all published events
   - Technical Head can view all published events
-  - Admin can view all events (including drafts)
+  - Admin can view all published events in the dashboard and can open any event by direct ID
   - Proper error handling for missing events
   - Crew assignment interface functional
 
@@ -261,7 +261,8 @@ Admin:           admin@ncpa.com         / password123
 - [ ] Verify no "Sound Crew" sections visible
 
 #### Admin
-- [ ] Can view ALL events (including drafts)
+- [ ] Dashboard lists published events
+- [ ] Can open a draft by direct event URL if the event ID is known
 - [ ] Can edit ANY event (any vertical)
 - [ ] Can create events
 - [ ] Can see BOTH Sound Crew AND Technical Officer sections
@@ -317,27 +318,50 @@ Admin:           admin@ncpa.com         / password123
 
 ### G. Dashboard Testing
 
-#### Vertical Dashboard
-- [ ] "My Events" section shows vertical's events
-- [ ] "My Drafts" section shows drafts
-- [ ] Draft count badge updates correctly
-- [ ] Published count badge updates correctly
-- [ ] Click event card navigates to detail page
-- [ ] "Create Event" button functional
+#### Sidebar Navigation
+- [ ] Sidebar remains fixed on authenticated views
+- [ ] Dashboard link returns to the dark dashboard
+- [ ] Calendar submenu exposes Monthly and Weekly views
+- [ ] New Event appears only for Vertical and Admin users
+- [ ] Crew appears for Sound Head, Technical Head, and Admin, but not Vertical users
+- [ ] Logout clears the session and returns to login
 
-#### Technical Dashboard (Sound/Tech Head)
-- [ ] All published events visible
-- [ ] Filter by venue works
-- [ ] Filter by vertical works
-- [ ] Filter by date range works
-- [ ] Status indicators (crew assigned/not assigned)
-- [ ] Click event navigates to detail with crew assignment
+#### Dashboard Sections
+- [ ] Header shows the current role/vertical and today's date
+- [ ] "Today's Call Times" appears only when today's events have sound, light, or stage call times
+- [ ] Call-time cards show venue plus each available Sound/Light/Stage call time
+- [ ] "Today's Events" includes events with `event_date` equal to today
+- [ ] Multi-day events appear in "Today's Events" when today falls between `event_date` and `show_end_date`
+- [ ] "Published Events" lists published events from the active `/api/events` result set
+- [ ] "Next 5 Days" lists published events whose primary `event_date` is in the next five days
+- [ ] Clicking any dashboard card opens the event detail page
+
+#### Vertical Dashboard
+- [ ] Published Events contains the vertical's published events
+- [ ] Draft Events appears when the vertical user has drafts
+- [ ] Draft Events is absent when no drafts are returned
+- [ ] New Event button opens the 4-step light-theme event form
+- [ ] Vertical selector is locked to the user's vertical in the event form
+
+#### Sound / Technical Dashboard
+- [ ] Dashboard lists published events only
+- [ ] Draft Events section is not shown
+- [ ] Sound Head can access sound crew assignment from event detail
+- [ ] Technical Head can access technical officer assignment from event detail
 
 #### Admin Dashboard
-- [ ] All events visible (including drafts)
-- [ ] All filter options work
-- [ ] Can access any event
-- [ ] Can edit any event
+- [ ] Dashboard lists published events only
+- [ ] Admin can create a new event for any vertical
+- [ ] Admin can open and edit any event by direct event detail URL
+- [ ] Admin sees both Sound Crew and Technical Officer sections on event detail
+
+#### Dashboard Filters
+- [ ] Search filters by show name
+- [ ] Single event date filter narrows all dashboard sections
+- [ ] Venue filter narrows all dashboard sections
+- [ ] Vertical filter narrows all dashboard sections
+- [ ] Active filter chips display for date, venue, vertical, and search
+- [ ] Clear All reloads the unfiltered event list
 
 ### H. Error Handling
 
@@ -414,7 +438,7 @@ For quick verification, test this essential flow:
    - Verify Interval field is removed
    - Save Draft
 3. **Verify Draft:**
-   - Check "My Drafts" section
+   - Check the vertical dashboard's "Draft Events" section
    - Edit draft
    - Publish event
 4. **Login as Sound Head** (soundhead@ncpa.com)
@@ -493,4 +517,4 @@ For issues or questions during testing:
 
 **Testing Status:** ⏳ READY FOR COMPREHENSIVE TESTING
 **All Features:** ✅ COMPLETE (12/12)
-**Last Updated:** 2026-01-14
+**Last Updated:** 2026-06-29
