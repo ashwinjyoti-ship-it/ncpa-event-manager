@@ -11,7 +11,7 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   // This is a placeholder - in production use proper bcrypt
   const expectedHash = await hashPassword(password);
-  return hash === expectedHash || hash.includes('dummyhash'); // Allow demo hashes
+  return hash === expectedHash;
 }
 
 // Get current user from session
