@@ -4,23 +4,23 @@
 
 -- Admin account
 INSERT OR IGNORE INTO users (id, email, password_hash, role, full_name, vertical_name) VALUES 
-  (1, 'admin@ncpa.com', '$2a$10$dummyhash_admin', 'admin', 'NCPA Administrator', NULL);
+  (1, 'admin@ncpa.com', '$2a$10$dummyhash_admin1234', 'admin', 'NCPA Administrator', NULL);
 
 -- Vertical accounts (1 per vertical)
 INSERT OR IGNORE INTO users (id, email, password_hash, role, full_name, vertical_name) VALUES 
-  (2, 'vertical-indianmusic@ncpa.com', '$2a$10$dummyhash_indianmusic', 'vertical', 'Indian Music Curator', 'Indian Music'),
-  (3, 'vertical-dance@ncpa.com', '$2a$10$dummyhash_dance', 'vertical', 'Dance Curator', 'Dance'),
-  (4, 'vertical-internationalmusic@ncpa.com', '$2a$10$dummyhash_intlmusic', 'vertical', 'International Music Curator', 'International Music'),
-  (5, 'vertical-westernmusic@ncpa.com', '$2a$10$dummyhash_westernmusic', 'vertical', 'Western Music Curator', 'Western Music'),
-  (6, 'vertical-corporateshows@ncpa.com', '$2a$10$dummyhash_corporate', 'vertical', 'Corporate Shows Curator', 'Corporate Shows'),
-  (7, 'vertical-theatre@ncpa.com', '$2a$10$dummyhash_theatre', 'vertical', 'Theatre Curator', 'Theatre'),
-  (8, 'vertical-library@ncpa.com', '$2a$10$dummyhash_library', 'vertical', 'Library Curator', 'Library'),
-  (9, 'vertical-others@ncpa.com', '$2a$10$dummyhash_others', 'vertical', 'Others Curator', 'Others');
+  (2, 'vertical-indianmusic@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Indian Music Curator', 'Indian Music'),
+  (3, 'vertical-dance@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Dance Curator', 'Dance'),
+  (4, 'vertical-internationalmusic@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'International Music Curator', 'International Music'),
+  (5, 'vertical-westernmusic@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Western Music Curator', 'Western Music'),
+  (6, 'vertical-corporateshows@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Corporate Shows Curator', 'Corporate Shows'),
+  (7, 'vertical-theatre@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Theatre Curator', 'Theatre'),
+  (8, 'vertical-library@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Library Curator', 'Library'),
+  (9, 'vertical-others@ncpa.com', '$2a$10$dummyhash_admin1234', 'vertical', 'Others Curator', 'Others');
 
 -- Technical team accounts
 INSERT OR IGNORE INTO users (id, email, password_hash, role, full_name, vertical_name) VALUES 
-  (10, 'soundhead@ncpa.com', '$2a$10$dummyhash_soundhead', 'sound_head', 'Sound Head', NULL),
-  (11, 'techhead@ncpa.com', '$2a$10$dummyhash_techhead', 'technical_head', 'Technical Head', NULL);
+  (10, 'soundhead@ncpa.com', '$2a$10$dummyhash_admin1234', 'sound_head', 'Sound Head', NULL),
+  (11, 'techhead@ncpa.com', '$2a$10$dummyhash_admin1234', 'technical_head', 'Technical Head', NULL);
 
 -- Sound Crew Master Data
 INSERT OR IGNORE INTO sound_crew (name, email, phone) VALUES 
