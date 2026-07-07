@@ -86,7 +86,7 @@ A comprehensive event management system for the National Centre for the Performi
 - Assign both sound crew and technical officers
 - Add/edit/delete sound crew members
 - Add/edit/delete technical officers
-- View all dashboards
+- Use the technical dashboard and open any event by direct detail URL
 - Full CRUD access to crew master database
 
 ✅ **Event Management**
@@ -98,10 +98,11 @@ A comprehensive event management system for the National Centre for the Performi
 - Re-publish updates propagate immediately
 
 ✅ **Dashboards**
-- Vertical Dashboard: Own vertical's published events + drafts
-- Technical Dashboard: All published events with crew filters
-- Status indicators (Draft/Published)
-- Event cards with key information
+- Fixed sidebar navigation with Dashboard, Calendar, role-gated New Event, and Crew links
+- Dark dashboard with Today's Call Times, Today's Events, Published Events, and Next 5 Days
+- Vertical users also see their draft events when they are returned by `/api/events`
+- Sound Head, Technical Head, and Admin dashboards list published events only
+- Filters for search, single event date, venue, and vertical apply to every dashboard section
 
 ✅ **Event Detail Page**
 - Full event information display
@@ -252,12 +253,38 @@ All passwords: `password123`
 
 ## 📝 User Guide
 
+### Navigation and Dashboard Model
+
+After login, the app renders a fixed left sidebar from `public/static/app.js`.
+The sidebar is the primary navigation surface:
+
+| Link | Visible to | Notes |
+|------|------------|-------|
+| Dashboard | All authenticated users | Shows the dark dashboard described below. |
+| Calendar | All authenticated users | Opens Monthly or Weekly calendar views. The legacy `calendar` route defaults to Monthly. |
+| New Event | Vertical users and Admin | Vertical users are locked to their own vertical; Admin can choose any vertical. |
+| Crew | Sound Head, Technical Head, Admin | Hidden from Vertical users. |
+
+The dashboard is assembled from the current `/api/events` result set and the active
+filters. It contains:
+
+- **Today's Call Times**: Events happening today that have sound, light, or stage call times.
+- **Today's Events**: Events whose `event_date` is today, plus multi-day shows where today falls between `event_date` and `show_end_date`.
+- **Draft Events**: Visible only on vertical dashboards and only for drafts returned by the list API.
+- **Published Events**: Published events in the current result set.
+- **Next 5 Days**: Published events whose primary `event_date` is within the next five calendar days.
+
+Important visibility constraint: `GET /api/events` returns a vertical user's own
+published events and own drafts, but returns only published events for sound head,
+technical head, and admin users. Admins can still view or edit any event through
+`GET /api/events/:id` when they know the event ID.
+
 ### For Verticals (Curators)
 
 1. **Login** with your vertical email
-2. **Dashboard** shows your published events and drafts
+2. **Dashboard** shows your vertical's published events and your own drafts
 3. **Create Event**:
-   - Click "New Event" button
+   - Click "New Event" in the sidebar
    - Fill 4-step form (Basics → Technical → Schedule → Review)
    - Choose "Save Draft" (private) or "Publish" (visible to technical)
 4. **Edit Event**: Click event card → Edit button
@@ -266,7 +293,7 @@ All passwords: `password123`
 ### For Sound Head
 
 1. **Login** with sound head email
-2. **Dashboard** shows all published events
+2. **Dashboard** shows published events, call times for today, and the next five days
 3. **Assign Crew**:
    - Click event card to view details
    - Click "Assign Crew" button
@@ -276,7 +303,7 @@ All passwords: `password123`
 ### For Technical Head
 
 1. **Login** with technical head email
-2. **Dashboard** shows all published events
+2. **Dashboard** shows published events, call times for today, and the next five days
 3. **Assign Officer**:
    - Click event card to view details
    - Click "Assign Officer" button
@@ -289,7 +316,7 @@ All passwords: `password123`
 
 ```bash
 # Install dependencies
-cd /home/user/webapp
+cd /agent/repos/ncpa-event-manager
 npm install
 
 # Build project
@@ -308,6 +335,11 @@ pm2 start ecosystem.config.cjs
 # Test the application
 curl http://localhost:3000
 ```
+
+`npm run dev:sandbox` runs the same local Cloudflare Pages emulation command used
+by PM2. Rebuild before restarting it after backend or worker changes because it
+serves the built `dist/` directory. The plain `npm run dev` script starts Vite and
+does not mirror the local D1/R2 emulation path used for app testing.
 
 ### Database Management
 
@@ -383,7 +415,7 @@ For questions or support, contact the NCPA IT Department.
 
 ---
 
-**Last Updated**: 2026-01-14  
-**Version**: 2.0.0 (Production Ready - ALL Features Complete)  
-**Status**: ✅ Active - Ready for Comprehensive Testing  
+**Last Updated**: 2026-06-29
+**Version**: 2.0.0 (Production Ready - ALL Features Complete)
+**Status**: ✅ Active - Ready for Comprehensive Testing
 **Test Guide**: See [TESTING_GUIDE.md](./TESTING_GUIDE.md) for complete testing checklist
